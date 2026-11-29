@@ -1,0 +1,22 @@
+# Build with: nanopynq build designs/button-counter/platforms/tangnano9k-nanopynq
+name = "button_counter"
+board = "tangnano9k"
+top = "top"
+sources = [
+    "../../rtl/button_counter.v",
+    "nanopynq:base_regs.v",
+    "nanopynq:regbus_gpio.v",
+    "nanopynq:sysinfo.v",
+    "nanopynq:uart_rx.v",
+    "nanopynq:uart_tx.v",
+    "nanopynq:uartbone_bridge.v",
+    "top.v",
+]
+constraints = "tangnano9k.cst"
+[ips.counter]
+base = "0x7000"
+type = "fabricgate:button_counter:1.0"
+addr_range = "0x8"
+parameters = { debounce_ms = 20 }
+registers.count0 = { offset = "0x0", width = 32, access = "ro", doc = "presses of button S1 since power-on" }
+registers.count1 = { offset = "0x4", width = 32, access = "ro", doc = "presses of button S2 since power-on" }

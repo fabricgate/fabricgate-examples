@@ -1,0 +1,88 @@
+# fabricgate-examples
+
+Official multi-platform FPGA example designs published under the `fabricgate` namespace on [FabricGate](https://fabricgate.dev).
+
+Each design uses a **board-agnostic name** (such as `fabricgate/pwm` or `fabricgate/crc32`) and bundles platform builds for multiple boards and runtimes into a single Design Index so that the same command or Python code works across boards.
+
+> Looking for the smallest single-repository template to copy for your own project? See [fabricgate/fabricgate-hello](https://github.com/fabricgate/fabricgate-hello).
+
+## Catalog
+
+| Design | Summary | Platforms | Build |
+| --- | --- | --- | --- |
+| [`fabricgate/adder`](designs/adder/) | 32-bit hardware adder with carry output | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
+| [`fabricgate/button-counter`](designs/button-counter/) | Debounced press counter for two buttons | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
+| [`fabricgate/chaser`](designs/chaser/) | Autonomous 6-LED chaser with speed and direction control | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
+| [`fabricgate/crc32`](designs/crc32/) | Hardware CRC-32 calculator matching `zlib.crc32` | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
+| [`fabricgate/pwm`](designs/pwm/) | PWM LED brightness controller and period timer | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
+
+## Using a design
+
+Pull a design for your board with the FabricGate CLI:
+
+```sh
+pip install fabricgate
+fabricgate pull fabricgate/pwm:1.0.0 --platform tangnano9k/nanopynq
+```
+
+Or open it directly from Python with [nanopynq](https://github.com/fabricgate/nanopynq):
+
+```python
+from nanopynq import Overlay
+
+ol = Overlay("fabricgate://fabricgate/pwm:1.0.0", board="tangnano9k")
+ol.pwm.write(0x4, 27000)
+ol.pwm.write(0x8, 2700)
+ol.pwm.write(0x0, 1)
+```
+
+For supported boards, you can also open the design version page on [fabricgate.dev](https://fabricgate.dev) in Chrome or Edge to write the bitstream to SRAM over WebUSB and control it in the browser without installing anything.
+
+## Building and packaging locally
+
+Requirements: [uv](https://docs.astral.sh/uv/) and Python 3.11+.
+
+```sh
+uv sync
+# Build all platforms of one design and assemble dist/pwm/
+uv run python scripts/pack.py pwm
+
+# Build and pack every automatically buildable design
+uv run python scripts/pack.py --all
+
+# Re-pack without re-running synthesis/PnR (uses existing platforms/*/dist/)
+uv run python scripts/pack.py pwm --no-build
+```
+
+`scripts/pack.py` builds each configured platform, writes `dist/<design>/` (`fabricgate-index.yaml`, `README.md`, and `<board>/<runtime>/manifest.yaml` plus artifacts), and validates the assembled package with `fabricgate`'s publisher checks.
+
+To publish a packaged design (maintainers with write access to the target namespace):
+
+```sh
+fabricgate push dist/pwm
+```
+
+## Repository layout
+
+```text
+fabricgate-examples/
+├── designs/
+│   └── <design-name>/               # Board-agnostic design name
+│       ├── design.yaml              # Design Index metadata and platform list
+│       ├── README.md                # Board-agnostic README displayed on FabricGate
+│       ├── rtl/                     # Shared RTL across boards (when applicable)
+│       └── platforms/
+│           └── <board>-<runtime>/   # Board-specific top.v, constraints, build config or BUILD.md
+├── scripts/
+│   └── pack.py                      # Multi-platform build and package assembly tool
+└── tests/
+    └── test_pack.py                 # Packaging and metadata validation tests
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for naming rules, versioning conventions (vertical SemVer updates vs. horizontal platform additions), and the clean-license checklist.
+
+## License
+
+MIT. See [LICENSE](LICENSE). Individual designs may carry additional third-party notices in their own directories when applicable.

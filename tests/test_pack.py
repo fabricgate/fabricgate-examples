@@ -1,0 +1,186 @@
+"""Tests for scripts/pack.py and static validation of all designs under designs/."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+
+import pack  # noqa: E402
+
+
+def _make_fake_nanopynq_design(
+    tmp_path: Path,
+    *,
+    design_id_9k: str = "0x12345678",
+    design_id_20k: str = "0x12345678",
+    allow_diff: bool = False,
+) -> Path:
+    design_dir = tmp_path / "demo"
+    for board, did in (("tangnano9k", design_id_9k), ("tangnano20k", design_id_20k)):
+        pdir = design_dir / "platforms" / f"{board}-nanopynq" / "dist"
+        pdir.mkdir(parents=True)
+        fs_bytes = f"// bitstream for {board}\n".encode()
+        (pdir / "demo.fs").write_bytes(fs_bytes)
+        npq = {
+            "format": "nanopynq-design/2",
+            "board": board,
+            "bitstream": {
+                "file": "demo.fs",
+                "sha256": hashlib.sha256(fs_bytes).hexdigest(),
+                "family": "gw1n" if board == "tangnano9k" else "gw2a",
+            },
+            "link": {"kind": "uart", "baudrate": 115200, "usb_vid": "0x0403", "usb_pid": "0x6010"},
+            "design_id": did,
+            "ips": {
+                "sys": {
+                    "base": "0x0",
+                    "type": "nanopynq:sysinfo:1.1",
+                    "registers": {
+                        "id": {"offset": "0x0", "width": 32, "access": "ro"},
+                        "version": {"offset": "0x4", "width": 32, "access": "ro"},
+                        "design_id": {"offset": "0xc", "width": 32, "access": "ro"},
+                    },
+                }
+            },
+        }
+        (pdir / "demo.npq").write_text(json.dumps(npq), encoding="utf-8")
+        (pdir / "build.json").write_text(
+            json.dumps({"tools": {"yowasp-yosys": "0.70.0.0.post1259", "Apycula": "0.32"}}),
+            encoding="utf-8",
+        )
+
+    cfg = {
+        "name": "fabricgate/demo",
+        "version": "1.0.0",
+        "summary": "Demo multi-platform design",
+        "license": "MIT",
+        "author": "FabricGate Project",
+        "repository": "https://github.com/fabricgate/fabricgate-examples/tree/main/designs/demo",
+        "tags": ["nanopynq", "demo"],
+        "allow_different_design_id": allow_diff,
+        "platforms": [
+            {
+                "id": "tangnano9k/nanopynq",
+                "source": "platforms/tangnano9k-nanopynq",
+                "build": "nanopynq",
+                "device_family": "gw1n-9c",
+            },
+            {
+                "id": "tangnano20k/nanopynq",
+                "source": "platforms/tangnano20k-nanopynq",
+                "build": "nanopynq",
+                "device_family": "gw2a-18c",
+            },
+        ],
+    }
+    (design_dir / "design.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    (design_dir / "README.md").write_text("# Demo\n\nA multi-platform demo.\n", encoding="utf-8")
+    return design_dir
+
+
+def test_pack_multiplatform_nanopynq_no_build(tmp_path: Path) -> None:
+    design_dir = _make_fake_nanopynq_design(tmp_path)
+    out_root = tmp_path / "out"
+
+    out = pack.pack_design(design_dir, output_root=out_root, no_build=True, verify_fabricgate=False)
+
+    assert (out / "README.md").read_text(encoding="utf-8").startswith("# Demo")
+    index = yaml.safe_load((out / "fabricgate-index.yaml").read_text(encoding="utf-8"))
+    assert index["name"] == "fabricgate/demo"
+    assert index["version"] == "1.0.0"
+    assert [p["platform"] for p in index["platforms"]] == ["tangnano9k/nanopynq", "tangnano20k/nanopynq"]
+
+    for entry in index["platforms"]:
+        board, runtime = entry["platform"].split("/")
+        manifest_path = out / board / runtime / "manifest.yaml"
+        assert entry["digest"] == f"sha256:{hashlib.sha256(manifest_path.read_bytes()).hexdigest()}"
+        manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
+        assert manifest["design_ref"] == "fabricgate/demo:1.0.0"
+        assert manifest["tool_requirements"] == [
+            {"tool": "yosys", "min_version": "0.70.0"},
+            {"tool": "apicula", "min_version": "0.32"},
+        ]
+
+
+def test_pack_rejects_mismatched_design_id_by_default(tmp_path: Path) -> None:
+    design_dir = _make_fake_nanopynq_design(tmp_path, design_id_9k="0x11111111", design_id_20k="0x22222222")
+    with pytest.raises(pack.PackError, match="mismatched design_id"):
+        pack.pack_design(design_dir, output_root=tmp_path / "out", no_build=True, verify_fabricgate=False)
+
+
+def test_pack_allows_mismatched_design_id_when_opted_in(tmp_path: Path) -> None:
+    design_dir = _make_fake_nanopynq_design(
+        tmp_path, design_id_9k="0x11111111", design_id_20k="0x22222222", allow_diff=True
+    )
+    out = pack.pack_design(design_dir, output_root=tmp_path / "out", no_build=True, verify_fabricgate=False)
+    assert (out / "fabricgate-index.yaml").is_file()
+
+
+def test_pack_manual_platform_updates_design_ref_and_checks_sha(tmp_path: Path) -> None:
+    design_dir = tmp_path / "blink"
+    (design_dir / "platforms" / "shrike-lite-programmer").mkdir(parents=True)
+    cfg = {
+        "name": "fabricgate/blink",
+        "version": "1.1.0",
+        "summary": "Blink LED example",
+        "license": "MIT",
+        "platforms": [
+            {
+                "id": "shrike-lite/programmer",
+                "source": "platforms/shrike-lite-programmer",
+                "build": "manual",
+            }
+        ],
+    }
+    (design_dir / "design.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    (design_dir / "README.md").write_text("# Blink\n", encoding="utf-8")
+
+    art_dir = tmp_path / "manual-in"
+    art_dir.mkdir()
+    bit_bytes = b"\x00\x01\x02\x03"
+    (art_dir / "blink.bin").write_bytes(bit_bytes)
+    (art_dir / "manifest.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "schema": "fabricgate-platform/v1",
+                "runtime": "programmer",
+                "board": "shrike-lite",
+                "design_ref": "fabricgate/blink:1.0.0",
+                "artifacts": {"bitstream": {"file": "blink.bin", "sha256": "a" * 64}},
+            },
+            sort_keys=False,
+        ),
+        encoding="utf-8",
+    )
+
+    out = pack.pack_design(
+        design_dir,
+        output_root=tmp_path / "out",
+        artifact_dirs={"shrike-lite/programmer": art_dir},
+        verify_fabricgate=False,
+    )
+    manifest = yaml.safe_load((out / "shrike-lite" / "programmer" / "manifest.yaml").read_text(encoding="utf-8"))
+    assert manifest["design_ref"] == "fabricgate/blink:1.1.0"
+    assert manifest["artifacts"]["bitstream"]["sha256"] == hashlib.sha256(bit_bytes).hexdigest()
+
+
+def test_all_repo_designs_have_valid_specs_and_readmes() -> None:
+    designs = pack.discover_designs()
+    assert len(designs) >= 5
+    for d in designs:
+        spec = pack.load_design_spec(d)
+        assert spec.name == f"fabricgate/{d.name}"
+        assert spec.repository == f"https://github.com/fabricgate/fabricgate-examples/tree/main/designs/{d.name}"
+        readme = (d / "README.md").read_text(encoding="utf-8")
+        assert readme.startswith("# ")
+        # Board-agnostic naming: design slug should not contain board names.
+        for board_word in ("tangnano", "tangmega", "pynq-z", "zcu", "ebaz", "te0802", "shrike"):
+            assert board_word not in d.name

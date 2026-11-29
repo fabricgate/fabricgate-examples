@@ -1,0 +1,17 @@
+# Build with: nanopynq build designs/pwm/platforms/tangnano20k-nanopynq
+name = "pwm"
+board = "tangnano20k"
+top = "top"
+sources = [
+    "nanopynq:base_regs.v",
+    "nanopynq:pwm_timer.v",
+    "nanopynq:regbus_gpio.v",
+    "nanopynq:sysinfo.v",
+    "nanopynq:uart_rx.v",
+    "nanopynq:uart_tx.v",
+    "nanopynq:uartbone_bridge.v",
+    "top.v",
+]
+constraints = "tangnano20k.cst"
+[ips.pwm]
+parameters = { clock_hz = 27000000 }

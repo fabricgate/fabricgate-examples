@@ -1,0 +1,19 @@
+name: fabricgate/button-counter
+version: "1.0.0"
+summary: "Debounced button press counter for nanopynq"
+license: MIT
+author: FabricGate Project
+repository: https://github.com/fabricgate/fabricgate-examples/tree/main/designs/button-counter
+tags:
+  - nanopynq
+  - example
+  - button
+platforms:
+  - id: tangnano9k/nanopynq
+    source: platforms/tangnano9k-nanopynq
+    build: nanopynq
+    device_family: gw1n-9c
+  - id: tangnano20k/nanopynq
+    source: platforms/tangnano20k-nanopynq
+    build: nanopynq
+    device_family: gw2a-18c

@@ -1,0 +1,18 @@
+# Build and packaging outputs
+dist/
+designs/**/build/
+designs/**/dist/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# OS / editors
+.DS_Store
+*.swp
+*~
