@@ -16,6 +16,7 @@ This catalog is separate from the designs bundled in [nanopynq](https://github.c
 | [`fabricgate/button-counter`](designs/button-counter/) | Debounced press counter for two buttons | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 | [`fabricgate/chaser`](designs/chaser/) | Autonomous 6-LED chaser with speed and direction control | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 | [`fabricgate/crc32`](designs/crc32/) | Hardware CRC-32 calculator matching `zlib.crc32` | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
+| [`fabricgate/mandelbrot`](designs/mandelbrot/) | Fixed-point (Q4.28) Mandelbrot escape-time iterator on DSP multipliers | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 | [`fabricgate/pwm`](designs/pwm/) | PWM LED brightness controller and period timer | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 | [`fabricgate/reaction-timer`](designs/reaction-timer/) | Reaction speed meter: random wait, LED cue, clock-cycle timing of button S1 | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 
