@@ -1,0 +1,24 @@
+# Build with: nanopynq build designs/hdmi-pattern/platforms/tangnano9k-nanopynq
+name = "hdmi_pattern"
+board = "tangnano9k"
+top = "top"
+sources = [
+    "nanopynq:base_regs.v",
+    "nanopynq:hdmi_testpat.v",
+    "nanopynq:regbus_gpio.v",
+    "nanopynq:sysinfo.v",
+    "nanopynq:tmds_encoder.v",
+    "nanopynq:uart_rx.v",
+    "nanopynq:uart_tx.v",
+    "nanopynq:uartbone_bridge.v",
+    "nanopynq:video_timing.v",
+    "top.v",
+]
+constraints = "tangnano9k.cst"
+[ips.video]
+base = "0x6000"
+type = "nanopynq:hdmi_testpat:1.0"
+parameters = { width = 640, height = 480, fps = 60 }
+registers.ctrl = { offset = "0x0", width = 1, access = "rw", doc = "0: eight colour bars with a 1-pixel white border, 1: solid color" }
+registers.color = { offset = "0x4", width = 24, access = "rw", doc = "0xRRGGBB for the solid mode" }
+registers.frames = { offset = "0x8", width = 32, access = "ro", doc = "frames sent, about 60 a second: checks the pixel clock without a monitor" }
