@@ -1,0 +1,24 @@
+# Build with: nanopynq build designs/reaction-timer/platforms/tangnano9k-nanopynq
+name = "reaction_timer"
+board = "tangnano9k"
+top = "top"
+sources = [
+    "../../rtl/reaction_timer.v",
+    "nanopynq:base_regs.v",
+    "nanopynq:regbus_gpio.v",
+    "nanopynq:sysinfo.v",
+    "nanopynq:uart_rx.v",
+    "nanopynq:uart_tx.v",
+    "nanopynq:uartbone_bridge.v",
+    "top.v",
+]
+constraints = "tangnano9k.cst"
+[ips.timer]
+base = "0x7000"
+type = "fabricgate:reaction_timer:1.0"
+addr_range = "0x10"
+parameters = { clock_hz = 27000000 }
+registers.ctrl = { offset = "0x0", width = 2, access = "wo", doc = "[0] starts a round (restarts one in progress), [1] clears best" }
+registers.status = { offset = "0x4", width = 3, access = "ro", doc = "0 idle, 1 waiting, 2 go (LEDs lit), 3 done, 4 foul (S1 pressed while waiting)" }
+registers.cycles = { offset = "0x8", width = 32, access = "ro", doc = "clocks from go to the S1 press in the last done round" }
+registers.best = { offset = "0xc", width = 32, access = "ro", doc = "the smallest cycles since power-on or the last clear, 0 for none" }
