@@ -2,6 +2,11 @@
 
 Thank you for helping grow the official FabricGate design catalog.
 
+## Where a design belongs
+
+- **Here (`fabricgate/fabricgate-examples`)**: new sample and application designs, including browser-ready multi-board designs such as a UART `fabricgate/base`.
+- **[`fabricgate/nanopynq`](https://github.com/fabricgate/nanopynq)**: the offline board bring-up designs bundled into the nanopynq wheel (`src/nanopynq/data/designs/`). New bundled designs there are limited to the `base` design for a newly supported board.
+
 ## Naming and multi-platform rules
 
 1. **Use board-agnostic design names** (`designs/<name>` -> `fabricgate/<name>`):
@@ -37,3 +42,4 @@ Before opening a pull request that adds or updates a design, verify:
 2. No proprietary vendor board files, restricted IP cores, or non-redistributable vendor assets are committed or bundled into the bitstream.
 3. `design.yaml` declares an accurate SPDX `license` expression and any third-party attribution is included in the design directory.
 4. All open-toolchain builds pass `uv run python scripts/pack.py <design>` and `uv run pytest`.
+5. Designs with their own RTL under `rtl/` add a cocotb testbench as `tests/sim/test_<module>.py` (using the shared helpers in `tests/sim/simbus.py`) that passes `uv run pytest -m sim`.
