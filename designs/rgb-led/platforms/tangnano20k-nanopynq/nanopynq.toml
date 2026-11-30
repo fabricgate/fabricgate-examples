@@ -1,0 +1,23 @@
+# Build with: nanopynq build designs/rgb-led/platforms/tangnano20k-nanopynq
+name = "rgb_led"
+board = "tangnano20k"
+top = "top"
+sources = [
+    "../../rtl/ws2812.v",
+    "nanopynq:base_regs.v",
+    "nanopynq:regbus_gpio.v",
+    "nanopynq:sysinfo.v",
+    "nanopynq:uart_rx.v",
+    "nanopynq:uart_tx.v",
+    "nanopynq:uartbone_bridge.v",
+    "top.v",
+]
+constraints = "tangnano20k.cst"
+[ips.rgb]
+base = "0x7000"
+type = "fabricgate:ws2812:1.0"
+addr_range = "0x10"
+registers.color = { offset = "0x0", width = 24, access = "rw", doc = "0xRRGGBB: the colour in mode 0, and the colour that breathes in mode 2" }
+registers.mode = { offset = "0x4", width = 2, access = "rw", doc = "0 solid, 1 rainbow, 2 breathing (3 acts as 0)" }
+registers.speed = { offset = "0x8", width = 16, access = "rw", doc = "animation: one cycle takes 65.536 s / speed; 0 holds; above 32768 it aliases" }
+registers.brightness = { offset = "0xc", width = 8, access = "rw", doc = "each channel becomes channel * (brightness + 1) >> 8; 255 as is, 0 off" }
