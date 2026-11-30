@@ -29,6 +29,10 @@ The counts only go up (after 2^32 presses they wrap to 0). There is nothing to w
 now on, keep the value you start from and subtract it. A button held down while the design is written
 counts once, 20 ms after the design starts.
 
+**Tang Nano 9K:** S1 in this README is the button on FPGA pin 3 and S2 the one on pin 4, as the 9K's
+schematic names their nets. Current 9K boards print the labels the other way round, so on a 9K,
+`count0` counts the button printed **S2** and `count1` the one printed S1.
+
 ## Try it
 
 The first cell of the notebook shows `ol.counter.register_map`, `{'count0': 0, 'count1': 0}` on a
