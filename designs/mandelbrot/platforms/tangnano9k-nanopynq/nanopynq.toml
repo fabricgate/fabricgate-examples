@@ -1,0 +1,25 @@
+# Build with: nanopynq build designs/mandelbrot/platforms/tangnano9k-nanopynq
+name = "mandelbrot"
+board = "tangnano9k"
+top = "top"
+sources = [
+    "../../rtl/mandelbrot.v",
+    "nanopynq:base_regs.v",
+    "nanopynq:regbus_gpio.v",
+    "nanopynq:sysinfo.v",
+    "nanopynq:uart_rx.v",
+    "nanopynq:uart_tx.v",
+    "nanopynq:uartbone_bridge.v",
+    "top.v",
+]
+constraints = "tangnano9k.cst"
+[ips.mandelbrot]
+base = "0x7000"
+type = "fabricgate:mandelbrot:1.0"
+addr_range = "0x14"
+parameters = { fraction_bits = 28 }
+registers.cx = { offset = "0x0", width = 32, access = "rw", doc = "real part of c, signed Q4.28 (value * 2**28)" }
+registers.cy = { offset = "0x4", width = 32, access = "rw", doc = "imaginary part of c, signed Q4.28; a write starts the calculation with cx and max_iter" }
+registers.max_iter = { offset = "0x8", width = 16, access = "rw", doc = "iteration limit" }
+registers.status = { offset = "0xc", width = 1, access = "ro", doc = "[0] busy" }
+registers.iter = { offset = "0x10", width = 16, access = "ro", doc = "iterations until |z|^2 > 4, or max_iter; final once busy is 0" }

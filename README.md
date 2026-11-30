@@ -6,6 +6,8 @@ Each design uses a **board-agnostic name** (such as `fabricgate/pwm` or `fabricg
 
 > Looking for the smallest single-repository template to copy for your own project? See [fabricgate/fabricgate-hello](https://github.com/fabricgate/fabricgate-hello).
 
+This catalog is separate from the designs bundled in [nanopynq](https://github.com/fabricgate/nanopynq). nanopynq ships a few designs inside its wheel (`base` for each supported board, plus `sdram`, `ddr3`, `camera` and `camstream`) so that `Overlay("base", board=...)` works offline right after `pip install nanopynq`. New sample and application designs are published here and pulled from FabricGate instead.
+
 ## Catalog
 
 | Design | Summary | Platforms | Build |
@@ -15,7 +17,9 @@ Each design uses a **board-agnostic name** (such as `fabricgate/pwm` or `fabricg
 | [`fabricgate/chaser`](designs/chaser/) | Autonomous 6-LED chaser with speed and direction control | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 | [`fabricgate/crc32`](designs/crc32/) | Hardware CRC-32 calculator matching `zlib.crc32` | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 | [`fabricgate/freq-meter`](designs/freq-meter/) | Two-channel frequency counter (internal PWM and an external pin) with a PWM test signal | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
+| [`fabricgate/mandelbrot`](designs/mandelbrot/) | Fixed-point (Q4.28) Mandelbrot escape-time iterator on DSP multipliers | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 | [`fabricgate/pwm`](designs/pwm/) | PWM LED brightness controller and period timer | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
+| [`fabricgate/reaction-timer`](designs/reaction-timer/) | Reaction speed meter: random wait, LED cue, clock-cycle timing of button S1 | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 
 ## Using a design
 
@@ -77,8 +81,11 @@ fabricgate-examples/
 ├── scripts/
 │   └── pack.py                      # Multi-platform build and package assembly tool
 └── tests/
-    └── test_pack.py                 # Packaging and metadata validation tests
+    ├── test_pack.py                 # Packaging and metadata validation tests
+    └── sim/                         # cocotb RTL testbenches for designs/*/rtl (pytest -m sim)
 ```
+
+The RTL simulations need [Icarus Verilog](https://steveicarus.github.io/iverilog/) on `PATH` (for example `sudo apt-get install iverilog`) and are excluded from a plain `uv run pytest`. Run them with `uv run pytest -m sim`.
 
 ## Contributing
 
