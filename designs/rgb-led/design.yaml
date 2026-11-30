@@ -1,0 +1,16 @@
+name: fabricgate/rgb-led
+version: "1.0.0"
+summary: "Controller for the Tang Nano 20K's on-board WS2812 RGB LED (solid, rainbow, breathing) for nanopynq"
+license: MIT
+author: FabricGate Project
+repository: https://github.com/fabricgate/fabricgate-examples/tree/main/designs/rgb-led
+tags:
+  - nanopynq
+  - example
+  - led
+  - ws2812
+platforms:
+  - id: tangnano20k/nanopynq
+    source: platforms/tangnano20k-nanopynq
+    build: nanopynq
+    device_family: gw2a-18c

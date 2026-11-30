@@ -20,6 +20,7 @@ This catalog is separate from the designs bundled in [nanopynq](https://github.c
 | [`fabricgate/mandelbrot`](designs/mandelbrot/) | Fixed-point (Q4.28) Mandelbrot escape-time iterator on DSP multipliers | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 | [`fabricgate/pwm`](designs/pwm/) | PWM LED brightness controller and period timer | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 | [`fabricgate/reaction-timer`](designs/reaction-timer/) | Reaction speed meter: random wait, LED cue, clock-cycle timing of button S1 | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
+| [`fabricgate/rgb-led`](designs/rgb-led/) | On-board WS2812 RGB LED controller: solid, rainbow and breathing modes with global brightness | `tangnano20k/nanopynq` | `nanopynq build` |
 
 ## Using a design
 

@@ -50,8 +50,12 @@ async def reset(dut: Any) -> None:
     dut.rst.value = 0
 
 
-def run(design: str, toplevel: str, parameters: dict[str, int], build_dir: Path) -> None:
-    """Builds designs/<design>/rtl/<toplevel>.v with Icarus and runs the cocotb tests in test_<toplevel>.py."""
+def run(
+    design: str, toplevel: str, parameters: dict[str, int], build_dir: Path, test_filter: str | None = None
+) -> None:
+    """Builds designs/<design>/rtl/<toplevel>.v with Icarus and runs the cocotb tests in test_<toplevel>.py.
+
+    `test_filter` (a regular expression searched in "module.test") runs only the tests it matches."""
     from cocotb_tools.runner import get_runner
 
     runner = get_runner("icarus")
@@ -72,6 +76,7 @@ def run(design: str, toplevel: str, parameters: dict[str, int], build_dir: Path)
             build_dir=build_dir,
             results_xml=str(build_dir / "results.xml"),
             timescale=("1ns", "1ps"),
+            test_filter=test_filter,
         )
     except SystemExit as e:
         pytest.fail(f"cocotb tests failed (see the log above): {e}")
