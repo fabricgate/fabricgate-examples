@@ -2,6 +2,11 @@
 
 Thank you for helping grow the official FabricGate design catalog.
 
+## Where a design belongs
+
+- **Here (`fabricgate/fabricgate-examples`)**: new sample and application designs, including browser-ready multi-board designs such as a UART `fabricgate/base`.
+- **[`fabricgate/nanopynq`](https://github.com/fabricgate/nanopynq)**: the offline board bring-up designs bundled into the nanopynq wheel (`src/nanopynq/data/designs/`). New bundled designs there are limited to the `base` design for a newly supported board.
+
 ## Naming and multi-platform rules
 
 1. **Use board-agnostic design names** (`designs/<name>` -> `fabricgate/<name>`):
