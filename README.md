@@ -15,6 +15,7 @@ Each design uses a **board-agnostic name** (such as `fabricgate/pwm` or `fabricg
 | [`fabricgate/chaser`](designs/chaser/) | Autonomous 6-LED chaser with speed and direction control | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 | [`fabricgate/crc32`](designs/crc32/) | Hardware CRC-32 calculator matching `zlib.crc32` | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 | [`fabricgate/pwm`](designs/pwm/) | PWM LED brightness controller and period timer | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
+| [`fabricgate/rgb-led`](designs/rgb-led/) | On-board WS2812 RGB LED controller: solid, rainbow and breathing modes with global brightness | `tangnano20k/nanopynq` | `nanopynq build` |
 
 ## Using a design
 
