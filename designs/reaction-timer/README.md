@@ -35,6 +35,10 @@ drives the LEDs. When it ends, they go back to the `leds` GPIO.
 S1 is read without a debounce on purpose. The round ends at the first moment the contact closes, so
 its bounce after that cannot count. A debounce would wait 20 ms and add that to every time.
 
+**Tang Nano 9K:** S1 in this README is the button on FPGA pin 3 and S2 the one on pin 4, as the 9K's
+schematic names their nets. Current 9K boards print the labels the other way round, so on a 9K, S1
+here is the button printed **S2**.
+
 ## Try it
 
 Play one round: run the cell, wait for the LEDs to light, and press S1.
