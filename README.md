@@ -14,6 +14,7 @@ Each design uses a **board-agnostic name** (such as `fabricgate/pwm` or `fabricg
 | [`fabricgate/button-counter`](designs/button-counter/) | Debounced press counter for two buttons | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 | [`fabricgate/chaser`](designs/chaser/) | Autonomous 6-LED chaser with speed and direction control | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 | [`fabricgate/crc32`](designs/crc32/) | Hardware CRC-32 calculator matching `zlib.crc32` | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
+| [`fabricgate/freq-meter`](designs/freq-meter/) | Two-channel frequency counter (internal PWM and an external pin) with a PWM test signal | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 | [`fabricgate/pwm`](designs/pwm/) | PWM LED brightness controller and period timer | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
 
 ## Using a design

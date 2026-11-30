@@ -1,0 +1,25 @@
+# Build with: nanopynq build designs/freq-meter/platforms/tangnano20k-nanopynq
+name = "freq_meter"
+board = "tangnano20k"
+top = "top"
+sources = [
+    "nanopynq:base_regs.v",
+    "nanopynq:clk_meter.v",
+    "nanopynq:pwm_timer.v",
+    "nanopynq:regbus_gpio.v",
+    "nanopynq:sysinfo.v",
+    "nanopynq:uart_rx.v",
+    "nanopynq:uart_tx.v",
+    "nanopynq:uartbone_bridge.v",
+    "top.v",
+]
+constraints = "tangnano20k.cst"
+[ips.pwm]
+parameters = { clock_hz = 27000000 }
+[ips.meter]
+base = "0x5000"
+type = "nanopynq:clk_meter:1.0"
+parameters = { gate_hz = 10, channels = ["pwm", "ext"] }
+registers.status = { offset = "0x0", width = 10, access = "ro", doc = "[0] lock (always 1 here); [8 + i] channel i has a whole gate's count" }
+registers.count0 = { offset = "0x4", width = 24, access = "ro", doc = "rising edges of the PWM output in the last 100 ms gate (+-1)" }
+registers.count1 = { offset = "0x8", width = 24, access = "ro", doc = "rising edges on the ext pin in the last 100 ms gate (+-1)" }
