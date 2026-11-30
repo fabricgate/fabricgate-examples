@@ -6,6 +6,8 @@ Each design uses a **board-agnostic name** (such as `fabricgate/pwm` or `fabricg
 
 > Looking for the smallest single-repository template to copy for your own project? See [fabricgate/fabricgate-hello](https://github.com/fabricgate/fabricgate-hello).
 
+This catalog is separate from the designs bundled in [nanopynq](https://github.com/fabricgate/nanopynq). nanopynq ships a few designs inside its wheel (`base` for each supported board, plus `sdram`, `ddr3`, `camera` and `camstream`) so that `Overlay("base", board=...)` works offline right after `pip install nanopynq`. New sample and application designs are published here and pulled from FabricGate instead.
+
 ## Catalog
 
 | Design | Summary | Platforms | Build |
