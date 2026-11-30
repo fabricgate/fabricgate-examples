@@ -76,8 +76,11 @@ fabricgate-examples/
 ├── scripts/
 │   └── pack.py                      # Multi-platform build and package assembly tool
 └── tests/
-    └── test_pack.py                 # Packaging and metadata validation tests
+    ├── test_pack.py                 # Packaging and metadata validation tests
+    └── sim/                         # cocotb RTL testbenches for designs/*/rtl (pytest -m sim)
 ```
+
+The RTL simulations need [Icarus Verilog](https://steveicarus.github.io/iverilog/) on `PATH` (for example `sudo apt-get install iverilog`) and are excluded from a plain `uv run pytest`. Run them with `uv run pytest -m sim`.
 
 ## Contributing
 

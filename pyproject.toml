@@ -13,6 +13,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "cocotb>=2.1.0",
     "mypy>=1.10",
     "pytest>=8.0",
     "ruff>=0.9",
@@ -44,3 +45,5 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = '-m "not sim"'
+markers = ["sim: needs Icarus Verilog (iverilog) on PATH; runs the cocotb RTL simulation (pytest -m sim)"]
