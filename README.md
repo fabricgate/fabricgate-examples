@@ -63,6 +63,8 @@ uv run python scripts/pack.py pwm --no-build
 
 `scripts/pack.py` builds each configured platform, writes `dist/<design>/` (`fabricgate-index.yaml`, `README.md`, and `<board>/<runtime>/manifest.yaml` plus artifacts), and validates the assembled package with `fabricgate`'s publisher checks.
 
+A platform with `simulation: true` in `design.yaml` is also built with `nanopynq build --sim`, and its package carries a `.wasm`: a simulation of the same Verilog that [fabricgate.dev](https://fabricgate.dev) can run in the browser in place of the board. Building it needs [Verilator](https://verilator.org) and [Emscripten](https://emscripten.org) (`em++`) on `PATH`; CI uses Verilator 5.055 and Emscripten 7.0.3. A design that instantiates vendor primitives (a PLL, HDMI serializers) cannot be simulated.
+
 To publish a packaged design (maintainers with write access to the target namespace):
 
 ```sh
@@ -96,3 +98,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for naming rules, versioning conventions 
 ## License
 
 MIT. See [LICENSE](LICENSE). Individual designs may carry additional third-party notices in their own directories when applicable.
+
+A published simulation (`.wasm`) also contains runtime code from Verilator (Artistic-2.0), Emscripten, musl and LLVM. See nanopynq's [THIRD_PARTY_NOTICES.md](https://github.com/fabricgate/nanopynq/blob/main/THIRD_PARTY_NOTICES.md) for their notices and licenses.

@@ -110,6 +110,60 @@ def test_pack_multiplatform_nanopynq_no_build(tmp_path: Path) -> None:
         ]
 
 
+def _opt_into_simulation(design_dir: Path, wasm: bytes | None, *, sha256: str | None = None) -> None:
+    """Mark the 9K platform `simulation: true`; with *wasm*, add it to that platform's dist/ and build.json."""
+    cfg_path = design_dir / "design.yaml"
+    cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    cfg["platforms"][0]["simulation"] = True
+    cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    if wasm is None:
+        return
+    dist = design_dir / "platforms" / "tangnano9k-nanopynq" / "dist"
+    (dist / "demo.wasm").write_bytes(wasm)
+    record = json.loads((dist / "build.json").read_text(encoding="utf-8"))
+    record["simulation"] = {"file": "demo.wasm", "sha256": sha256 or hashlib.sha256(wasm).hexdigest(), "abi": 1}
+    (dist / "build.json").write_text(json.dumps(record), encoding="utf-8")
+
+
+def test_pack_ships_the_simulation_of_a_platform_that_opts_in(tmp_path: Path) -> None:
+    design_dir = _make_fake_nanopynq_design(tmp_path)
+    wasm = b"\0asm\x01\0\0\0"
+    _opt_into_simulation(design_dir, wasm)
+
+    # With fabricgate's own checks: they take the simulation as one of the platform's files.
+    out = pack.pack_design(design_dir, output_root=tmp_path / "out", no_build=True)
+
+    plat = out / "tangnano9k" / "nanopynq"
+    assert (plat / "demo.wasm").read_bytes() == wasm
+    manifest = yaml.safe_load((plat / "manifest.yaml").read_text(encoding="utf-8"))
+    assert manifest["simulation"] == {"file": "demo.wasm", "sha256": hashlib.sha256(wasm).hexdigest()}
+    # The platform that did not opt in has none.
+    other = yaml.safe_load((out / "tangnano20k" / "nanopynq" / "manifest.yaml").read_text(encoding="utf-8"))
+    assert "simulation" not in other
+    assert not list((out / "tangnano20k" / "nanopynq").glob("*.wasm"))
+
+
+def test_pack_refuses_a_missing_or_changed_simulation(tmp_path: Path) -> None:
+    design_dir = _make_fake_nanopynq_design(tmp_path)
+    _opt_into_simulation(design_dir, None)
+    with pytest.raises(pack.PackError, match="records no simulation"):
+        pack.pack_design(design_dir, output_root=tmp_path / "out", no_build=True, verify_fabricgate=False)
+
+    _opt_into_simulation(design_dir, b"\0asm", sha256="0" * 64)
+    with pytest.raises(pack.PackError, match="!= build"):
+        pack.pack_design(design_dir, output_root=tmp_path / "out", no_build=True, verify_fabricgate=False)
+
+
+def test_simulation_is_for_nanopynq_builds_only(tmp_path: Path) -> None:
+    design_dir = _make_fake_nanopynq_design(tmp_path)
+    cfg_path = design_dir / "design.yaml"
+    cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    cfg["platforms"][0] |= {"build": "manual", "simulation": True}
+    cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    with pytest.raises(pack.PackError, match="simulation requires build 'nanopynq'"):
+        pack.load_design_spec(design_dir)
+
+
 def test_pack_rejects_mismatched_design_id_by_default(tmp_path: Path) -> None:
     design_dir = _make_fake_nanopynq_design(tmp_path, design_id_9k="0x11111111", design_id_20k="0x22222222")
     with pytest.raises(pack.PackError, match="mismatched design_id"):

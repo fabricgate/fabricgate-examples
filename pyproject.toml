@@ -6,8 +6,8 @@ readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
 dependencies = [
-    "fabricgate>=0.7.0",
-    "nanopynq[build]>=0.2.0",
+    "fabricgate>=0.11.0",
+    "nanopynq[build]>=0.3.0",
     "pyyaml>=6.0",
 ]
 

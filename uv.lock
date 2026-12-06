@@ -368,13 +368,14 @@ wheels = [
 
 [[package]]
 name = "fabricgate"
-version = "0.7.0"
+version = "0.11.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
     { name = "cryptography" },
     { name = "defusedxml" },
     { name = "email-validator" },
+    { name = "httpcore2" },
     { name = "httpx2" },
     { name = "keyring" },
     { name = "pydantic" },
@@ -382,9 +383,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "rich" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a0/9c/35fee14f9f71c9bcd5c144146b4de862ce8c4c023db6979082291f08427e/fabricgate-0.7.0.tar.gz", hash = "sha256:5dd21b9f7167b04e27c93c5eed5bba65941c6758adc8d2b570561e9bf86cee7c", size = 436134, upload-time = "2026-11-20T02:08:19.831Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1d/59/c808b506bf32210599b6c71f21486442b37d70cbb1b2d1e67e0c94c7a0f8/fabricgate-0.11.0.tar.gz", hash = "sha256:15944afec49086eebdef1d7082e2a6ae0f2e75de4da7b2e867234f6b35be29f6", size = 544708, upload-time = "2026-12-05T10:21:38.108Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f1/b8/68ab1ab67a42ef84430dc3eb0b4aea6dc3e00cc3277833ab76418adfbbbd/fabricgate-0.7.0-py3-none-any.whl", hash = "sha256:416c4f4cdc1cf2a88f21718423f7f57d9e6ae40323ae2790a6c81af8c115cb35", size = 123000, upload-time = "2026-11-20T02:08:18.465Z" },
+    { url = "https://files.pythonhosted.org/packages/d6/94/b57ffc8b8b2c6e00b102127660fbe1c64cb81d2d967d666e93d57c658b3d/fabricgate-0.11.0-py3-none-any.whl", hash = "sha256:d0db46f8216a938fe2e53d6487615e06d895748a95a7fdf97b4358a2af1d88ef", size = 149464, upload-time = "2026-12-05T10:21:36.537Z" },
 ]
 
 [[package]]
@@ -408,8 +409,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "fabricgate", specifier = ">=0.7.0" },
-    { name = "nanopynq", extras = ["build"], specifier = ">=0.2.0" },
+    { name = "fabricgate", specifier = ">=0.11.0" },
+    { name = "nanopynq", extras = ["build"], specifier = ">=0.3.0" },
     { name = "pyyaml", specifier = ">=6.0" },
 ]
 
@@ -1044,7 +1045,7 @@ wheels = [
 
 [[package]]
 name = "nanopynq"
-version = "0.2.0"
+version = "0.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "libusb-package" },
@@ -1052,9 +1053,9 @@ dependencies = [
     { name = "pyusb" },
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d7/2d/f7b78d9f20c147f4a359f17fef20e9bbc2f973dfb367c3d0f1350dfce704/nanopynq-0.2.0.tar.gz", hash = "sha256:214953c1faeff62744ae906be359b6d5940f68bc9028ac15ac3afb44292c52dc", size = 908349, upload-time = "2026-11-26T17:03:19.104Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/50/71/ebbeaddfd77f4b70419d232c8773646455edfd9a8124a4f7603ac64e2452/nanopynq-0.3.0.tar.gz", hash = "sha256:1a92867c697585e7ea31215a2c9f66ed2bfb54121643abc710c914821d92d744", size = 952884, upload-time = "2026-12-05T22:02:34.931Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/78/34/ae4014f79353756d60676ed8d8a5ebb45174498c9fcfc11de0068583b183/nanopynq-0.2.0-py3-none-any.whl", hash = "sha256:3ba1c5b2f06a841f3be7e12c4ea9b36f2c6fd83f1d14a506f50ab5dab8a1af18", size = 929990, upload-time = "2026-11-26T17:03:17.468Z" },
+    { url = "https://files.pythonhosted.org/packages/e2/d9/03c12b771a97e7401924196a6fb958de527a110d6747596d40fb7b246af7/nanopynq-0.3.0-py3-none-any.whl", hash = "sha256:df42d416c6f8ea3c8c136bffb4a3941a20093107753319bb3c3bb380e5656871", size = 982220, upload-time = "2026-12-05T22:02:33.14Z" },
 ]
 
 [package.optional-dependencies]

@@ -37,7 +37,7 @@ DIST_DIR = REPO_ROOT / "dist"
 DESIGN_YAML_REQUIRED = frozenset({"name", "version", "summary", "license", "platforms"})
 DESIGN_YAML_OPTIONAL = frozenset({"author", "repository", "docs", "tags", "allow_different_design_id"})
 PLATFORM_REQUIRED = frozenset({"id", "source", "build"})
-PLATFORM_OPTIONAL = frozenset({"device_family", "design_portability"})
+PLATFORM_OPTIONAL = frozenset({"device_family", "design_portability", "simulation"})
 BUILD_MODES = frozenset({"nanopynq", "manual"})
 PORTABILITY_VALUES = frozenset({"axi-only", "board-specific", "io-constrained"})
 
@@ -67,6 +67,7 @@ class PlatformSpec:
     build: str
     device_family: str | None = None
     design_portability: str = "board-specific"
+    simulation: bool = False  # also build and ship the browser simulation (.wasm) of this platform
 
 
 @dataclass(frozen=True)
@@ -225,6 +226,12 @@ def load_design_spec(design_dir: Path) -> DesignSpec:
         if device_family is not None and (not isinstance(device_family, str) or not device_family):
             raise PackError(f"{yaml_path}: platforms[{idx}].device_family must be a non-empty string")
 
+        simulation = entry.get("simulation", False)
+        if not isinstance(simulation, bool):
+            raise PackError(f"{yaml_path}: platforms[{idx}].simulation must be a boolean")
+        if simulation and build_mode != "nanopynq":
+            raise PackError(f"{yaml_path}: platforms[{idx}].simulation requires build 'nanopynq'")
+
         platforms.append(
             PlatformSpec(
                 platform_id=pid,
@@ -234,6 +241,7 @@ def load_design_spec(design_dir: Path) -> DesignSpec:
                 build=build_mode,
                 device_family=device_family,
                 design_portability=portability,
+                simulation=simulation,
             )
         )
 
@@ -253,8 +261,10 @@ def load_design_spec(design_dir: Path) -> DesignSpec:
     )
 
 
-def _run_nanopynq_build(src_dir: Path, nanopynq_python: str, *, no_crosscheck: bool = False) -> Path:
+def _run_nanopynq_build(src_dir: Path, nanopynq_python: str, *, no_crosscheck: bool = False, sim: bool = False) -> Path:
     cmd = [nanopynq_python, "-m", "nanopynq", "build", str(src_dir)]
+    if sim:  # needs Verilator and Emscripten (em++) on PATH
+        cmd.append("--sim")
     if no_crosscheck:
         cmd.append("--no-crosscheck")
     env = os.environ.copy()
@@ -281,7 +291,7 @@ def _pack_nanopynq_platform(
     dist_dir = (
         plat.source / "dist"
         if no_build
-        else _run_nanopynq_build(plat.source, nanopynq_python, no_crosscheck=no_crosscheck)
+        else _run_nanopynq_build(plat.source, nanopynq_python, no_crosscheck=no_crosscheck, sim=plat.simulation)
     )
     if not dist_dir.is_dir():
         raise PackError(f"{plat.platform_id}: expected build output directory {dist_dir} (rerun without --no-build)")
@@ -331,6 +341,8 @@ def _pack_nanopynq_platform(
         "bitstream": {"file": fs_name, "sha256": fs_sha},
         "metadata": {"file": npq_path.name, "sha256": _sha256_bytes(npq_bytes)},
     }
+    if plat.simulation:
+        manifest_data["simulation"] = _copy_simulation(plat, dist_dir, out_plat_dir)
     manifest_data["design_portability"] = plat.design_portability
     tool_reqs = _extract_tool_requirements(dist_dir / "build.json")
     if tool_reqs:
@@ -340,6 +352,30 @@ def _pack_nanopynq_platform(
     (out_plat_dir / "manifest.yaml").write_bytes(manifest_bytes)
     design_id = str(npq_doc.get("design_id", ""))
     return manifest_bytes, design_id
+
+
+def _copy_simulation(plat: PlatformSpec, dist_dir: Path, out_plat_dir: Path) -> dict[str, str]:
+    """Copy the .wasm that build.json records for this build; returns the manifest's ``simulation`` entry."""
+    try:
+        record = json.loads((dist_dir / "build.json").read_text(encoding="utf-8")).get("simulation")
+    except (OSError, ValueError, AttributeError):
+        record = None
+    name = record.get("file") if isinstance(record, dict) else None
+    # A bare name: build.json is a build output, but it must not point outside dist/.
+    if not isinstance(name, str) or not name.endswith(".wasm") or Path(name).name != name:
+        raise PackError(
+            f"{plat.platform_id}: {dist_dir / 'build.json'} records no simulation; "
+            "build it with `nanopynq build --sim` (rerun without --no-build)"
+        )
+    wasm_path = dist_dir / name
+    if not wasm_path.is_file():
+        raise PackError(f"{plat.platform_id}: simulation {wasm_path} recorded in build.json not found")
+    wasm_bytes = wasm_path.read_bytes()
+    sha = _sha256_bytes(wasm_bytes)
+    if record.get("sha256") != sha:
+        raise PackError(f"{plat.platform_id}: {name} sha256 {sha} != build.json's {record.get('sha256')!r}")
+    (out_plat_dir / name).write_bytes(wasm_bytes)
+    return {"file": name, "sha256": sha}
 
 
 def _iter_manifest_artifact_entries(artifacts: dict[str, Any]) -> list[dict[str, Any]]:
@@ -416,9 +452,14 @@ def verify_with_fabricgate(package_dir: Path) -> None:
     try:
         index, _ = load_design_index(package_dir)
         warnings: list[str] = []
-        collect_artifacts(package_dir, index, sha_warnings=warnings)
+        files = collect_artifacts(package_dir, index, sha_warnings=warnings)
     except (PublishError, ValueError, OSError) as exc:
         raise PackError(f"fabricgate validation failed for {package_dir}: {exc}") from None
+    # fabricgate before 0.11.0 ignores `simulation`: it would validate, and push, the package without the .wasm.
+    for key in [k for k in files if k.endswith(":manifest")]:
+        sim = yaml.safe_load(files[key]).get("simulation")
+        if sim and f"{key.removesuffix(':manifest')}:artifact:{sim['file']}" not in files:
+            raise PackError(f"this fabricgate leaves out the simulation {sim['file']}; install fabricgate>=0.11.0")
     if warnings:
         raise PackError(f"fabricgate validation produced warnings for {package_dir}: {'; '.join(warnings)}")
 
