@@ -65,8 +65,30 @@ jobs:
         with:
           path: ~/.cache/YoWASP
           key: yowasp-${{ runner.os }}-${{ hashFiles('uv.lock') }}
+      # For the designs with `simulation: true` (nanopynq build --sim): Verilator and Emscripten, the versions
+      # nanopynq's own CI builds simulations with.
+      # Verilator 5.055: the one in this oss-cad-suite release, checked by sha256.
+      - run: |
+          curl -fsSL -o "$RUNNER_TEMP/oss.tgz" https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-11-30/oss-cad-suite-linux-x64-20261130.tgz
+          echo "854854d1763bfb4bd3bb8af99b6a04c0e9df86cf83f9c66e2616337e6c3130f5  $RUNNER_TEMP/oss.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/oss.tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/oss-cad-suite/bin" >> "$GITHUB_PATH"
+      # Emscripten 7.0.3: emsdk at the commit of its tag 7.0.3
+      - run: |
+          git init -q "$RUNNER_TEMP/emsdk"
+          cd "$RUNNER_TEMP/emsdk"
+          git fetch -q --depth 1 https://github.com/emscripten-core/emsdk 6f5f24bb9f054458008a460357f4c012f5808513
+          git checkout -q FETCH_HEAD
+          ./emsdk install 7.0.3
+          ./emsdk activate 7.0.3
       - run: uv sync --frozen
-      - run: uv run python scripts/pack.py --all --skip-manual
+      - run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          verilator --version
+          em++ --version | head -1
+          uv run python scripts/pack.py --all --skip-manual
+          # A design that opts in must come out with its simulation.
+          test -s dist/chaser/tangnano9k/nanopynq/chaser.wasm
 
   ci-success:
     name: CI Success
