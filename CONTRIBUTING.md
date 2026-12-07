@@ -33,6 +33,7 @@ Each entry in `platforms` specifies a `build` mode:
 
 - `nanopynq`: built reproducibly with `nanopynq build` using open-source YoWASP toolchains.
   - Add `simulation: true` to also build and publish the browser simulation of the platform (`nanopynq build --sim`). The top is simulated as it is, with `clk`, `uart_rx`, `uart_tx`, `led` and `btn` connected; other inputs are held at 0.
+  - Add `notebook: <relative-path.ipynb>` to publish a Jupyter notebook alongside the platform (requires `fabricgate>=0.12.0`).
 - `manual`: built with external or vendor tools (for example GUI-only toolchains or Vivado). Commit the HDL sources, constraints, and a `BUILD.md` documenting exact tool versions and steps; do **not** commit large binary bitstreams to Git. Supply the built artifacts locally via `scripts/pack.py <design> --artifact-dir <board>/<runtime>=<path>`.
 
 ## Clean-license checklist
