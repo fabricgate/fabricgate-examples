@@ -6,7 +6,7 @@ readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
 dependencies = [
-    "fabricgate>=0.11.0",
+    "fabricgate>=0.12.0",
     "nanopynq[build]>=0.3.0",
     "pyyaml>=6.0",
 ]
@@ -27,6 +27,10 @@ src = ["scripts", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# Browser notebooks receive a pre-initialized `ol` Overlay global from the panel.
+"designs/**/*.ipynb" = ["F821"]
 
 [tool.ruff.format]
 exclude = ["*.md"]
