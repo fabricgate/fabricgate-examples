@@ -37,7 +37,7 @@ DIST_DIR = REPO_ROOT / "dist"
 DESIGN_YAML_REQUIRED = frozenset({"name", "version", "summary", "license", "platforms"})
 DESIGN_YAML_OPTIONAL = frozenset({"author", "repository", "docs", "tags", "allow_different_design_id"})
 PLATFORM_REQUIRED = frozenset({"id", "source", "build"})
-PLATFORM_OPTIONAL = frozenset({"device_family", "design_portability", "simulation"})
+PLATFORM_OPTIONAL = frozenset({"device_family", "design_portability", "simulation", "notebook"})
 BUILD_MODES = frozenset({"nanopynq", "manual"})
 PORTABILITY_VALUES = frozenset({"axi-only", "board-specific", "io-constrained"})
 
@@ -68,6 +68,7 @@ class PlatformSpec:
     device_family: str | None = None
     design_portability: str = "board-specific"
     simulation: bool = False  # also build and ship the browser simulation (.wasm) of this platform
+    notebook: Path | None = None  # optional Jupyter notebook (.ipynb) shipped alongside the platform
 
 
 @dataclass(frozen=True)
@@ -232,6 +233,23 @@ def load_design_spec(design_dir: Path) -> DesignSpec:
         if simulation and build_mode != "nanopynq":
             raise PackError(f"{yaml_path}: platforms[{idx}].simulation requires build 'nanopynq'")
 
+        nb_raw = entry.get("notebook")
+        notebook_path: Path | None = None
+        if nb_raw is not None:
+            if not isinstance(nb_raw, str) or not nb_raw or Path(nb_raw).is_absolute():
+                raise PackError(f"{yaml_path}: platforms[{idx}].notebook must be a relative path")
+            if build_mode != "nanopynq":
+                raise PackError(f"{yaml_path}: platforms[{idx}].notebook requires build 'nanopynq'")
+            if not nb_raw.lower().endswith(".ipynb"):
+                raise PackError(f"{yaml_path}: platforms[{idx}].notebook must end in '.ipynb', got {nb_raw!r}")
+            nb_candidate = design_dir / nb_raw
+            if nb_candidate.is_symlink():
+                raise PackError(f"{yaml_path}: platforms[{idx}].notebook must not be a symlink: {nb_raw!r}")
+            nb_resolved = nb_candidate.resolve()
+            if not nb_resolved.is_relative_to(design_dir) or not nb_resolved.is_file():
+                raise PackError(f"{yaml_path}: platforms[{idx}].notebook file not found inside design: {nb_raw!r}")
+            notebook_path = nb_resolved
+
         platforms.append(
             PlatformSpec(
                 platform_id=pid,
@@ -242,6 +260,7 @@ def load_design_spec(design_dir: Path) -> DesignSpec:
                 device_family=device_family,
                 design_portability=portability,
                 simulation=simulation,
+                notebook=notebook_path,
             )
         )
 
@@ -343,6 +362,8 @@ def _pack_nanopynq_platform(
     }
     if plat.simulation:
         manifest_data["simulation"] = _copy_simulation(plat, dist_dir, out_plat_dir)
+    if plat.notebook is not None:
+        manifest_data["notebook"] = _copy_notebook(plat, out_plat_dir)
     manifest_data["design_portability"] = plat.design_portability
     tool_reqs = _extract_tool_requirements(dist_dir / "build.json")
     if tool_reqs:
@@ -376,6 +397,18 @@ def _copy_simulation(plat: PlatformSpec, dist_dir: Path, out_plat_dir: Path) -> 
         raise PackError(f"{plat.platform_id}: {name} sha256 {sha} != build.json's {record.get('sha256')!r}")
     (out_plat_dir / name).write_bytes(wasm_bytes)
     return {"file": name, "sha256": sha}
+
+
+def _copy_notebook(plat: PlatformSpec, out_plat_dir: Path) -> dict[str, str]:
+    """Copy the platform's Jupyter notebook (.ipynb) into out_plat_dir; returns the manifest's ``notebook`` entry."""
+    assert plat.notebook is not None
+    nb_path = plat.notebook
+    if nb_path.is_symlink() or not nb_path.is_file():
+        raise PackError(f"{plat.platform_id}: notebook {nb_path} is not a regular file")
+    nb_bytes = nb_path.read_bytes()
+    sha = _sha256_bytes(nb_bytes)
+    (out_plat_dir / nb_path.name).write_bytes(nb_bytes)
+    return {"file": nb_path.name, "sha256": sha}
 
 
 def _iter_manifest_artifact_entries(artifacts: dict[str, Any]) -> list[dict[str, Any]]:
@@ -455,11 +488,16 @@ def verify_with_fabricgate(package_dir: Path) -> None:
         files = collect_artifacts(package_dir, index, sha_warnings=warnings)
     except (PublishError, ValueError, OSError) as exc:
         raise PackError(f"fabricgate validation failed for {package_dir}: {exc}") from None
-    # fabricgate before 0.11.0 ignores `simulation`: it would validate, and push, the package without the .wasm.
+    # Older fabricgate releases ignore top-level refs they predate and would push without those files.
     for key in [k for k in files if k.endswith(":manifest")]:
-        sim = yaml.safe_load(files[key]).get("simulation")
-        if sim and f"{key.removesuffix(':manifest')}:artifact:{sim['file']}" not in files:
+        manifest = yaml.safe_load(files[key])
+        prefix = key.removesuffix(":manifest")
+        sim = manifest.get("simulation")
+        if sim and f"{prefix}:artifact:{sim['file']}" not in files:
             raise PackError(f"this fabricgate leaves out the simulation {sim['file']}; install fabricgate>=0.11.0")
+        nb = manifest.get("notebook")
+        if nb and f"{prefix}:artifact:{nb['file']}" not in files:
+            raise PackError(f"this fabricgate leaves out the notebook {nb['file']}; install fabricgate>=0.12.0")
     if warnings:
         raise PackError(f"fabricgate validation produced warnings for {package_dir}: {'; '.join(warnings)}")
 

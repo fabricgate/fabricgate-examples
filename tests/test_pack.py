@@ -164,6 +164,84 @@ def test_simulation_is_for_nanopynq_builds_only(tmp_path: Path) -> None:
         pack.load_design_spec(design_dir)
 
 
+def _opt_into_notebook(design_dir: Path, relpath: str = "demo.ipynb", content: bytes | None = None) -> None:
+    cfg_path = design_dir / "design.yaml"
+    cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    cfg["platforms"][0]["notebook"] = relpath
+    cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    if content is not None:
+        nb_path = design_dir / relpath
+        nb_path.parent.mkdir(parents=True, exist_ok=True)
+        nb_path.write_bytes(content)
+
+
+def test_pack_ships_the_notebook_of_a_platform_that_opts_in(tmp_path: Path) -> None:
+    design_dir = _make_fake_nanopynq_design(tmp_path)
+    nb = b'{"nbformat": 4, "nbformat_minor": 5, "metadata": {}, "cells": []}'
+    _opt_into_notebook(design_dir, "notebooks/demo.ipynb", nb)
+
+    out = pack.pack_design(design_dir, output_root=tmp_path / "out", no_build=True, verify_fabricgate=False)
+
+    plat = out / "tangnano9k" / "nanopynq"
+    assert (plat / "demo.ipynb").read_bytes() == nb
+    manifest = yaml.safe_load((plat / "manifest.yaml").read_text(encoding="utf-8"))
+    assert manifest["notebook"] == {"file": "demo.ipynb", "sha256": hashlib.sha256(nb).hexdigest()}
+    assert "notebook" not in manifest["artifacts"]
+    other = yaml.safe_load((out / "tangnano20k" / "nanopynq" / "manifest.yaml").read_text(encoding="utf-8"))
+    assert "notebook" not in other
+    assert not list((out / "tangnano20k" / "nanopynq").glob("*.ipynb"))
+
+
+def test_verify_with_fabricgate_catches_dropped_notebook(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    design_dir = _make_fake_nanopynq_design(tmp_path)
+    nb = b'{"nbformat": 4, "nbformat_minor": 5, "metadata": {}, "cells": []}'
+    _opt_into_notebook(design_dir, "demo.ipynb", nb)
+    out = pack.pack_design(design_dir, output_root=tmp_path / "out", no_build=True, verify_fabricgate=False)
+
+    # Simulate an older fabricgate that ignores `notebook` and omits it from collected artifacts.
+    from fabricgate.client import publisher
+
+    real_collect = publisher.collect_artifacts
+
+    def _collect_without_notebook(*args: object, **kwargs: object) -> dict[str, bytes]:
+        files = real_collect(*args, **kwargs)  # type: ignore[arg-type]
+        return {k: v for k, v in files.items() if not k.endswith(":artifact:demo.ipynb")}
+
+    monkeypatch.setattr(publisher, "collect_artifacts", _collect_without_notebook)
+    with pytest.raises(pack.PackError, match=r"leaves out the notebook demo\.ipynb"):
+        pack.verify_with_fabricgate(out)
+
+
+def test_pack_refuses_invalid_notebook_specs(tmp_path: Path) -> None:
+    design_dir = _make_fake_nanopynq_design(tmp_path)
+    _opt_into_notebook(design_dir, "demo.py", b"print(1)")
+    with pytest.raises(pack.PackError, match=r"must end in '\.ipynb'"):
+        pack.load_design_spec(design_dir)
+
+    _opt_into_notebook(design_dir, "missing.ipynb", None)
+    with pytest.raises(pack.PackError, match="file not found inside design"):
+        pack.load_design_spec(design_dir)
+
+    outside = tmp_path / "outside.ipynb"
+    outside.write_bytes(b"{}")
+    _opt_into_notebook(design_dir, "../outside.ipynb", None)
+    with pytest.raises(pack.PackError, match="file not found inside design"):
+        pack.load_design_spec(design_dir)
+
+    link = design_dir / "link.ipynb"
+    link.symlink_to(outside)
+    _opt_into_notebook(design_dir, "link.ipynb", None)
+    with pytest.raises(pack.PackError, match="must not be a symlink"):
+        pack.load_design_spec(design_dir)
+
+    cfg_path = design_dir / "design.yaml"
+    cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    cfg["platforms"][0] |= {"build": "manual", "notebook": "demo.ipynb"}
+    cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    with pytest.raises(pack.PackError, match="notebook requires build 'nanopynq'"):
+        pack.load_design_spec(design_dir)
+
+
 def test_pack_rejects_mismatched_design_id_by_default(tmp_path: Path) -> None:
     design_dir = _make_fake_nanopynq_design(tmp_path, design_id_9k="0x11111111", design_id_20k="0x22222222")
     with pytest.raises(pack.PackError, match="mismatched design_id"):
