@@ -180,7 +180,8 @@ def test_pack_ships_the_notebook_of_a_platform_that_opts_in(tmp_path: Path) -> N
     nb = b'{"nbformat": 4, "nbformat_minor": 5, "metadata": {}, "cells": []}'
     _opt_into_notebook(design_dir, "notebooks/demo.ipynb", nb)
 
-    out = pack.pack_design(design_dir, output_root=tmp_path / "out", no_build=True, verify_fabricgate=False)
+    # With fabricgate's own checks: fabricgate>=0.12.0 takes the notebook as one of the platform's files.
+    out = pack.pack_design(design_dir, output_root=tmp_path / "out", no_build=True)
 
     plat = out / "tangnano9k" / "nanopynq"
     assert (plat / "demo.ipynb").read_bytes() == nb
