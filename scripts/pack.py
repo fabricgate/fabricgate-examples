@@ -45,6 +45,7 @@ DESIGN_NAME_RE = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?/[a-z0-9]([a-z0-9-]*
 SEMVER_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 PLATFORM_ID_RE = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?/[a-z0-9]([a-z0-9-]*[a-z0-9])?$")
 URL_RE = re.compile(r"^https?://\S+$")
+NOTEBOOK_NAME_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]*\.ipynb$")
 
 # Map nanopynq build.json tool package names to canonical FabricGate tool_requirements names.
 _TOOL_NAME_MAP = (
@@ -236,13 +237,15 @@ def load_design_spec(design_dir: Path) -> DesignSpec:
         nb_raw = entry.get("notebook")
         notebook_path: Path | None = None
         if nb_raw is not None:
-            if not isinstance(nb_raw, str) or not nb_raw or Path(nb_raw).is_absolute():
+            if not isinstance(nb_raw, str) or not nb_raw or "\x00" in nb_raw or Path(nb_raw).is_absolute():
                 raise PackError(f"{yaml_path}: platforms[{idx}].notebook must be a relative path")
             if build_mode != "nanopynq":
                 raise PackError(f"{yaml_path}: platforms[{idx}].notebook requires build 'nanopynq'")
-            if not nb_raw.lower().endswith(".ipynb"):
-                raise PackError(f"{yaml_path}: platforms[{idx}].notebook must end in '.ipynb', got {nb_raw!r}")
             nb_candidate = design_dir / nb_raw
+            if not NOTEBOOK_NAME_RE.fullmatch(nb_candidate.name) or ".." in nb_candidate.name:
+                raise PackError(
+                    f"{yaml_path}: platforms[{idx}].notebook filename must match {NOTEBOOK_NAME_RE.pattern}: {nb_raw!r}"
+                )
             if nb_candidate.is_symlink():
                 raise PackError(f"{yaml_path}: platforms[{idx}].notebook must not be a symlink: {nb_raw!r}")
             nb_resolved = nb_candidate.resolve()
@@ -403,7 +406,7 @@ def _copy_notebook(plat: PlatformSpec, out_plat_dir: Path) -> dict[str, str]:
     """Copy the platform's Jupyter notebook (.ipynb) into out_plat_dir; returns the manifest's ``notebook`` entry."""
     assert plat.notebook is not None
     nb_path = plat.notebook
-    if nb_path.is_symlink() or not nb_path.is_file():
+    if not nb_path.is_file():
         raise PackError(f"{plat.platform_id}: notebook {nb_path} is not a regular file")
     nb_bytes = nb_path.read_bytes()
     sha = _sha256_bytes(nb_bytes)

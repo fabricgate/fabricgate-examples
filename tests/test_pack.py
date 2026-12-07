@@ -215,7 +215,11 @@ def test_verify_with_fabricgate_catches_dropped_notebook(tmp_path: Path, monkeyp
 def test_pack_refuses_invalid_notebook_specs(tmp_path: Path) -> None:
     design_dir = _make_fake_nanopynq_design(tmp_path)
     _opt_into_notebook(design_dir, "demo.py", b"print(1)")
-    with pytest.raises(pack.PackError, match=r"must end in '\.ipynb'"):
+    with pytest.raises(pack.PackError, match="notebook filename must match"):
+        pack.load_design_spec(design_dir)
+
+    _opt_into_notebook(design_dir, ".ipynb", b"{}")
+    with pytest.raises(pack.PackError, match="notebook filename must match"):
         pack.load_design_spec(design_dir)
 
     _opt_into_notebook(design_dir, "missing.ipynb", None)
@@ -232,6 +236,14 @@ def test_pack_refuses_invalid_notebook_specs(tmp_path: Path) -> None:
     link.symlink_to(outside)
     _opt_into_notebook(design_dir, "link.ipynb", None)
     with pytest.raises(pack.PackError, match="must not be a symlink"):
+        pack.load_design_spec(design_dir)
+
+    ext_dir = tmp_path / "ext"
+    ext_dir.mkdir()
+    (ext_dir / "escape.ipynb").write_bytes(b"{}")
+    (design_dir / "ext_link").symlink_to(ext_dir)
+    _opt_into_notebook(design_dir, "ext_link/escape.ipynb", None)
+    with pytest.raises(pack.PackError, match="file not found inside design"):
         pack.load_design_spec(design_dir)
 
     cfg_path = design_dir / "design.yaml"
