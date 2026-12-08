@@ -37,7 +37,7 @@ DIST_DIR = REPO_ROOT / "dist"
 DESIGN_YAML_REQUIRED = frozenset({"name", "version", "summary", "license", "platforms"})
 DESIGN_YAML_OPTIONAL = frozenset({"author", "repository", "docs", "tags", "allow_different_design_id"})
 PLATFORM_REQUIRED = frozenset({"id", "source", "build"})
-PLATFORM_OPTIONAL = frozenset({"device_family", "design_portability", "simulation", "notebook"})
+PLATFORM_OPTIONAL = frozenset({"device_family", "design_portability", "simulation", "notebook", "ui"})
 BUILD_MODES = frozenset({"nanopynq", "manual"})
 PORTABILITY_VALUES = frozenset({"axi-only", "board-specific", "io-constrained"})
 
@@ -46,6 +46,8 @@ SEMVER_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 PLATFORM_ID_RE = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?/[a-z0-9]([a-z0-9-]*[a-z0-9])?$")
 URL_RE = re.compile(r"^https?://\S+$")
 NOTEBOOK_NAME_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]*\.ipynb$")
+UI_NAME_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]*\.fgui\.json$")
+UI_MAX_BYTES = 256 * 1024
 
 # Map nanopynq build.json tool package names to canonical FabricGate tool_requirements names.
 _TOOL_NAME_MAP = (
@@ -70,6 +72,7 @@ class PlatformSpec:
     design_portability: str = "board-specific"
     simulation: bool = False  # also build and ship the browser simulation (.wasm) of this platform
     notebook: Path | None = None  # optional Jupyter notebook (.ipynb) shipped alongside the platform
+    ui: Path | None = None  # optional declarative UI definition (.fgui.json) shipped alongside the platform
 
 
 @dataclass(frozen=True)
@@ -253,6 +256,27 @@ def load_design_spec(design_dir: Path) -> DesignSpec:
                 raise PackError(f"{yaml_path}: platforms[{idx}].notebook file not found inside design: {nb_raw!r}")
             notebook_path = nb_resolved
 
+        ui_raw = entry.get("ui")
+        ui_path: Path | None = None
+        if ui_raw is not None:
+            if not isinstance(ui_raw, str) or not ui_raw or "\x00" in ui_raw or Path(ui_raw).is_absolute():
+                raise PackError(f"{yaml_path}: platforms[{idx}].ui must be a relative path")
+            if build_mode != "nanopynq":
+                raise PackError(f"{yaml_path}: platforms[{idx}].ui requires build 'nanopynq'")
+            ui_candidate = design_dir / ui_raw
+            if not UI_NAME_RE.fullmatch(ui_candidate.name) or ".." in ui_candidate.name:
+                raise PackError(
+                    f"{yaml_path}: platforms[{idx}].ui filename must match {UI_NAME_RE.pattern}: {ui_raw!r}"
+                )
+            if ui_candidate.is_symlink():
+                raise PackError(f"{yaml_path}: platforms[{idx}].ui must not be a symlink: {ui_raw!r}")
+            ui_resolved = ui_candidate.resolve()
+            if not ui_resolved.is_relative_to(design_dir) or not ui_resolved.is_file():
+                raise PackError(f"{yaml_path}: platforms[{idx}].ui file not found inside design: {ui_raw!r}")
+            if ui_resolved.stat().st_size > UI_MAX_BYTES:
+                raise PackError(f"{yaml_path}: platforms[{idx}].ui exceeds {UI_MAX_BYTES} bytes: {ui_raw!r}")
+            ui_path = ui_resolved
+
         platforms.append(
             PlatformSpec(
                 platform_id=pid,
@@ -264,6 +288,7 @@ def load_design_spec(design_dir: Path) -> DesignSpec:
                 design_portability=portability,
                 simulation=simulation,
                 notebook=notebook_path,
+                ui=ui_path,
             )
         )
 
@@ -367,6 +392,8 @@ def _pack_nanopynq_platform(
         manifest_data["simulation"] = _copy_simulation(plat, dist_dir, out_plat_dir)
     if plat.notebook is not None:
         manifest_data["notebook"] = _copy_notebook(plat, out_plat_dir)
+    if plat.ui is not None:
+        manifest_data["ui"] = _copy_ui(plat, out_plat_dir)
     manifest_data["design_portability"] = plat.design_portability
     tool_reqs = _extract_tool_requirements(dist_dir / "build.json")
     if tool_reqs:
@@ -412,6 +439,20 @@ def _copy_notebook(plat: PlatformSpec, out_plat_dir: Path) -> dict[str, str]:
     sha = _sha256_bytes(nb_bytes)
     (out_plat_dir / nb_path.name).write_bytes(nb_bytes)
     return {"file": nb_path.name, "sha256": sha}
+
+
+def _copy_ui(plat: PlatformSpec, out_plat_dir: Path) -> dict[str, str]:
+    """Copy the platform's declarative UI (.fgui.json) into out_plat_dir; returns the manifest's ``ui`` entry."""
+    assert plat.ui is not None
+    ui_path = plat.ui
+    if not ui_path.is_file():
+        raise PackError(f"{plat.platform_id}: ui {ui_path} is not a regular file")
+    ui_bytes = ui_path.read_bytes()
+    if len(ui_bytes) > UI_MAX_BYTES:
+        raise PackError(f"{plat.platform_id}: ui {ui_path.name} exceeds {UI_MAX_BYTES} bytes")
+    sha = _sha256_bytes(ui_bytes)
+    (out_plat_dir / ui_path.name).write_bytes(ui_bytes)
+    return {"file": ui_path.name, "sha256": sha}
 
 
 def _iter_manifest_artifact_entries(artifacts: dict[str, Any]) -> list[dict[str, Any]]:
@@ -501,6 +542,9 @@ def verify_with_fabricgate(package_dir: Path) -> None:
         nb = manifest.get("notebook")
         if nb and f"{prefix}:artifact:{nb['file']}" not in files:
             raise PackError(f"this fabricgate leaves out the notebook {nb['file']}; install fabricgate>=0.12.0")
+        ui = manifest.get("ui")
+        if ui and f"{prefix}:artifact:{ui['file']}" not in files:
+            raise PackError(f"this fabricgate leaves out the ui {ui['file']}; install fabricgate>=0.13.0")
     if warnings:
         raise PackError(f"fabricgate validation produced warnings for {package_dir}: {'; '.join(warnings)}")
 
