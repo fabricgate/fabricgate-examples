@@ -1,0 +1,76 @@
+{
+  "format": "fabricgate-ui/v1",
+  "title": "PWM LED Controller",
+  "description": "Enable LED 5 PWM output, set period and duty cycle, and observe timer counters.",
+  "layout": "grid",
+  "panels": [
+    {
+      "id": "controls",
+      "title": "PWM Settings",
+      "widgets": [
+        {
+          "type": "toggle",
+          "id": "run",
+          "label": "Enable PWM",
+          "description": "Turning off stops LED 5 and resets count and wraps.",
+          "target": "pwm.ctrl"
+        },
+        {
+          "type": "select",
+          "id": "period_preset",
+          "label": "Period preset (27 MHz clock)",
+          "target": "pwm.period",
+          "options": [
+            { "label": "10 kHz (2,700 cycles)", "value": 2700 },
+            { "label": "1 kHz (27,000 cycles)", "value": 27000 },
+            { "label": "100 Hz (270,000 cycles)", "value": 270000 },
+            { "label": "10 Hz (2,700,000 cycles)", "value": 2700000 }
+          ]
+        },
+        {
+          "type": "slider",
+          "id": "duty_slider",
+          "label": "Duty (for 1 kHz period)",
+          "description": "High time in clock cycles (0 to 27,000 = 0% to 100% at 1 kHz).",
+          "target": "pwm.duty",
+          "min": 0,
+          "max": 27000,
+          "step": 270,
+          "unit": "cycles"
+        },
+        {
+          "type": "number_input",
+          "id": "duty_input",
+          "label": "Duty (exact cycles)",
+          "target": "pwm.duty",
+          "min": 0,
+          "radix": "dec",
+          "unit": "cycles"
+        }
+      ]
+    },
+    {
+      "id": "counters",
+      "title": "Timer Counters",
+      "widgets": [
+        {
+          "type": "numeric_display",
+          "id": "count",
+          "label": "Current count",
+          "target": "pwm.count",
+          "format": "dec",
+          "unit": "cycles",
+          "poll_ms": 500
+        },
+        {
+          "type": "numeric_display",
+          "id": "wraps",
+          "label": "Completed periods",
+          "target": "pwm.wraps",
+          "format": "dec",
+          "poll_ms": 500
+        }
+      ]
+    }
+  ]
+}

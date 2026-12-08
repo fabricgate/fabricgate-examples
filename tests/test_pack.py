@@ -329,6 +329,12 @@ def test_all_repo_designs_have_valid_specs_and_readmes() -> None:
         # Board-agnostic naming: design slug should not contain board names.
         for board_word in ("tangnano", "tangmega", "pynq-z", "zcu", "ebaz", "te0802", "shrike"):
             assert board_word not in d.name
+        # Every opted-in declarative UI must parse cleanly with fabricgate>=0.13.0.
+        from fabricgate.models.declarative_ui import parse_declarative_ui_bytes
+
+        for plat in spec.platforms:
+            if plat.ui is not None:
+                parse_declarative_ui_bytes(plat.ui.read_bytes())
 
 
 def test_pack_nanopynq_platform_ui_validation_and_copy(tmp_path: Path) -> None:

@@ -368,7 +368,7 @@ wheels = [
 
 [[package]]
 name = "fabricgate"
-version = "0.12.0"
+version = "0.13.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -383,9 +383,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "rich" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/3f/97/7176c996ca1249bafcbfe34be86ba73e25a3a71dc96a589dc66b8d74b71c/fabricgate-0.12.0.tar.gz", hash = "sha256:027c532477b86c7eb66e677318c25291725ee959be8c698373249e00b1041fad", size = 549691, upload-time = "2026-12-07T07:09:48.985Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2d/71/fea35076e6944e9c55fc44f33333f38e854a5d8d59032c5b13c18fed40fc/fabricgate-0.13.0.tar.gz", hash = "sha256:aa05350e2e304dfa5e2b2d9bf3d04f3a2c9e0ffa5a43f673d2d45d197f1e11b1", size = 570263, upload-time = "2026-12-08T06:45:33.859Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f1/74/3e0e9d105a952e3ca9a61978fd79864e18b9e7025343162bc0ad26638830/fabricgate-0.12.0-py3-none-any.whl", hash = "sha256:9bb3eef97833e39ad9d316d4f6b66321d1617cc030c937c56658a7fa180f7f99", size = 150217, upload-time = "2026-12-07T07:09:47.413Z" },
+    { url = "https://files.pythonhosted.org/packages/aa/08/206b45566836b6c3a7fb10911be3f8e73537fad86119ac3a6f8f7507b2a9/fabricgate-0.13.0-py3-none-any.whl", hash = "sha256:b50c478916c1674ee4f6e7fc42e549d6bf0e4e2297f582b4009743f2bb7acd80", size = 153352, upload-time = "2026-12-08T06:45:32.463Z" },
 ]
 
 [[package]]
@@ -409,7 +409,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "fabricgate", specifier = ">=0.12.0" },
+    { name = "fabricgate", specifier = ">=0.13.0" },
     { name = "nanopynq", extras = ["build"], specifier = ">=0.3.0" },
     { name = "pyyaml", specifier = ">=6.0" },
 ]

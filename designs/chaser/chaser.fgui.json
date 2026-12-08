@@ -1,0 +1,91 @@
+{
+  "format": "fabricgate-ui/v1",
+  "title": "LED Chaser",
+  "description": "Control the 6-LED chaser mode, pattern, and step rate, and monitor live status.",
+  "layout": "grid",
+  "panels": [
+    {
+      "id": "controls",
+      "title": "Controls",
+      "widgets": [
+        {
+          "type": "select",
+          "id": "mode",
+          "label": "Mode",
+          "description": "Stop returns the LEDs to the GPIO register and resets steps.",
+          "target": "chaser.ctrl",
+          "options": [
+            { "label": "Stop", "value": 0 },
+            { "label": "Run forward", "value": 1 },
+            { "label": "Run reverse", "value": 3 }
+          ]
+        },
+        {
+          "type": "slider",
+          "id": "rate",
+          "label": "Rate",
+          "description": "Steps per second (0 holds the current LED pattern).",
+          "target": "chaser.rate",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "unit": "Hz"
+        },
+        {
+          "type": "select",
+          "id": "pattern_preset",
+          "label": "Pattern preset",
+          "description": "Writing a pattern restarts the chase from that bitmask.",
+          "target": "chaser.pattern",
+          "options": [
+            { "label": "Single LED (0x01)", "value": 1 },
+            { "label": "Pair (0x03)", "value": 3 },
+            { "label": "Half bar (0x07)", "value": 7 },
+            { "label": "Alternating (0x15)", "value": 21 },
+            { "label": "Edges (0x21)", "value": 33 }
+          ]
+        },
+        {
+          "type": "number_input",
+          "id": "pattern_custom",
+          "label": "Custom pattern",
+          "target": "chaser.pattern",
+          "min": 0,
+          "max": 63,
+          "radix": "hex"
+        },
+        {
+          "type": "button",
+          "id": "stop_reset",
+          "label": "Stop & reset steps",
+          "target": "chaser.ctrl",
+          "action": "write",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "status",
+      "title": "Live Status",
+      "widgets": [
+        {
+          "type": "numeric_display",
+          "id": "current",
+          "label": "Current pattern",
+          "target": "chaser.current",
+          "format": "hex",
+          "poll_ms": 250
+        },
+        {
+          "type": "numeric_display",
+          "id": "steps",
+          "label": "Steps",
+          "target": "chaser.steps",
+          "format": "dec",
+          "unit": "steps",
+          "poll_ms": 250
+        }
+      ]
+    }
+  ]
+}

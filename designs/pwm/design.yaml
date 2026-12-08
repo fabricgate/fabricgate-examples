@@ -1,5 +1,5 @@
 name: fabricgate/pwm
-version: "1.0.0"
+version: "1.1.0"
 summary: "PWM LED brightness controller and period timer for nanopynq"
 license: MIT
 author: FabricGate Project
@@ -12,8 +12,12 @@ platforms:
   - id: tangnano9k/nanopynq
     source: platforms/tangnano9k-nanopynq
     build: nanopynq
+    simulation: true
+    ui: pwm.fgui.json
     device_family: gw1n-9c
   - id: tangnano20k/nanopynq
     source: platforms/tangnano20k-nanopynq
     build: nanopynq
+    simulation: true
+    ui: pwm.fgui.json
     device_family: gw2a-18c
