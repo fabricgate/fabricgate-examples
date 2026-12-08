@@ -1,0 +1,63 @@
+{
+  "format": "fabricgate-ui/v1",
+  "title": "32-bit Hardware Adder",
+  "description": "Write two unsigned 32-bit operands and read the hardware sum and carry-out flag.",
+  "layout": "grid",
+  "panels": [
+    {
+      "id": "inputs",
+      "title": "Operands",
+      "widgets": [
+        {
+          "type": "number_input",
+          "id": "operand_a",
+          "label": "Operand A",
+          "target": "adder.a",
+          "min": 0,
+          "max": 4294967295,
+          "radix": "any"
+        },
+        {
+          "type": "number_input",
+          "id": "operand_b",
+          "label": "Operand B",
+          "target": "adder.b",
+          "min": 0,
+          "max": 4294967295,
+          "radix": "any"
+        }
+      ]
+    },
+    {
+      "id": "outputs",
+      "title": "Result",
+      "widgets": [
+        {
+          "type": "numeric_display",
+          "id": "sum_dec",
+          "label": "Sum (dec)",
+          "target": "adder.sum",
+          "format": "dec",
+          "poll_ms": 500
+        },
+        {
+          "type": "numeric_display",
+          "id": "sum_hex",
+          "label": "Sum (hex)",
+          "target": "adder.sum",
+          "format": "hex",
+          "poll_ms": 500
+        },
+        {
+          "type": "led",
+          "id": "carry",
+          "label": "Carry out",
+          "description": "Lights up when A + B overflows 32 bits.",
+          "target": "adder.carry",
+          "color": "amber",
+          "poll_ms": 500
+        }
+      ]
+    }
+  ]
+}

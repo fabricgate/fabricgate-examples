@@ -1,5 +1,5 @@
 name: fabricgate/chaser
-version: "1.1.0"
+version: "1.2.0"
 summary: "Autonomous 6-LED chaser with configurable pattern, rate, and direction for nanopynq"
 license: MIT
 author: FabricGate Project
@@ -13,9 +13,11 @@ platforms:
     source: platforms/tangnano9k-nanopynq
     build: nanopynq
     simulation: true
+    ui: chaser.fgui.json
     device_family: gw1n-9c
   - id: tangnano20k/nanopynq
     source: platforms/tangnano20k-nanopynq
     build: nanopynq
     simulation: true
+    ui: chaser.fgui.json
     device_family: gw2a-18c
