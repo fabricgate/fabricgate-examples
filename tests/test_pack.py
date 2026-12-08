@@ -329,3 +329,62 @@ def test_all_repo_designs_have_valid_specs_and_readmes() -> None:
         # Board-agnostic naming: design slug should not contain board names.
         for board_word in ("tangnano", "tangmega", "pynq-z", "zcu", "ebaz", "te0802", "shrike"):
             assert board_word not in d.name
+
+
+def test_pack_nanopynq_platform_ui_validation_and_copy(tmp_path: Path) -> None:
+    design_dir = tmp_path / "demo"
+    plat_src = design_dir / "platforms" / "tangnano9k-nanopynq"
+    (plat_src / "dist").mkdir(parents=True)
+    ui_bytes = (
+        b'{"format":"fabricgate-ui/v1","panels":[{"id":"p","title":"P",'
+        b'"widgets":[{"id":"w","type":"toggle","label":"Run","target":"ip.ctrl"}]}]}'
+    )
+    (design_dir / "demo.fgui.json").write_bytes(ui_bytes)
+    (design_dir / "README.md").write_text("# Demo\n", encoding="utf-8")
+    cfg: dict[str, object] = {
+        "name": "fabricgate/demo",
+        "version": "1.0.0",
+        "summary": "Demo",
+        "license": "MIT",
+        "platforms": [
+            {
+                "id": "tangnano9k/nanopynq",
+                "source": "platforms/tangnano9k-nanopynq",
+                "build": "nanopynq",
+                "ui": "demo.fgui.json",
+            }
+        ],
+    }
+    plat_cfg: dict[str, object] = cfg["platforms"][0]  # type: ignore[index]
+    (design_dir / "design.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    spec = pack.load_design_spec(design_dir)
+    assert spec.platforms[0].ui == (design_dir / "demo.fgui.json").resolve()
+
+    # Copy helper emits exact sha256 and copies file
+    out_plat = tmp_path / "out_plat"
+    out_plat.mkdir()
+    entry = pack._copy_ui(spec.platforms[0], out_plat)
+    assert entry == {"file": "demo.fgui.json", "sha256": hashlib.sha256(ui_bytes).hexdigest()}
+    assert (out_plat / "demo.fgui.json").read_bytes() == ui_bytes
+
+    # Uppercase suffix rejected
+    plat_cfg["ui"] = "demo.FGUI.JSON"
+    (design_dir / "demo.FGUI.JSON").write_bytes(ui_bytes)
+    (design_dir / "design.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    with pytest.raises(pack.PackError, match="ui filename must match"):
+        pack.load_design_spec(design_dir)
+
+    # Oversized file rejected
+    plat_cfg["ui"] = "big.fgui.json"
+    (design_dir / "big.fgui.json").write_bytes(b" " * (pack.UI_MAX_BYTES + 1))
+    (design_dir / "design.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    with pytest.raises(pack.PackError, match="exceeds"):
+        pack.load_design_spec(design_dir)
+
+    # Symlink rejected
+    link = design_dir / "link.fgui.json"
+    link.symlink_to(design_dir / "demo.fgui.json")
+    plat_cfg["ui"] = "link.fgui.json"
+    (design_dir / "design.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    with pytest.raises(pack.PackError, match="symlink"):
+        pack.load_design_spec(design_dir)
