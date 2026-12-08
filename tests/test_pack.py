@@ -341,7 +341,7 @@ def test_pack_nanopynq_platform_ui_validation_and_copy(tmp_path: Path) -> None:
     )
     (design_dir / "demo.fgui.json").write_bytes(ui_bytes)
     (design_dir / "README.md").write_text("# Demo\n", encoding="utf-8")
-    cfg = {
+    cfg: dict[str, object] = {
         "name": "fabricgate/demo",
         "version": "1.0.0",
         "summary": "Demo",
@@ -355,6 +355,7 @@ def test_pack_nanopynq_platform_ui_validation_and_copy(tmp_path: Path) -> None:
             }
         ],
     }
+    plat_cfg: dict[str, object] = cfg["platforms"][0]  # type: ignore[index]
     (design_dir / "design.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
     spec = pack.load_design_spec(design_dir)
     assert spec.platforms[0].ui == (design_dir / "demo.fgui.json").resolve()
@@ -367,14 +368,14 @@ def test_pack_nanopynq_platform_ui_validation_and_copy(tmp_path: Path) -> None:
     assert (out_plat / "demo.fgui.json").read_bytes() == ui_bytes
 
     # Uppercase suffix rejected
-    cfg["platforms"][0]["ui"] = "demo.FGUI.JSON"
+    plat_cfg["ui"] = "demo.FGUI.JSON"
     (design_dir / "demo.FGUI.JSON").write_bytes(ui_bytes)
     (design_dir / "design.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
     with pytest.raises(pack.PackError, match="ui filename must match"):
         pack.load_design_spec(design_dir)
 
     # Oversized file rejected
-    cfg["platforms"][0]["ui"] = "big.fgui.json"
+    plat_cfg["ui"] = "big.fgui.json"
     (design_dir / "big.fgui.json").write_bytes(b" " * (pack.UI_MAX_BYTES + 1))
     (design_dir / "design.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
     with pytest.raises(pack.PackError, match="exceeds"):
@@ -383,7 +384,7 @@ def test_pack_nanopynq_platform_ui_validation_and_copy(tmp_path: Path) -> None:
     # Symlink rejected
     link = design_dir / "link.fgui.json"
     link.symlink_to(design_dir / "demo.fgui.json")
-    cfg["platforms"][0]["ui"] = "link.fgui.json"
+    plat_cfg["ui"] = "link.fgui.json"
     (design_dir / "design.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
     with pytest.raises(pack.PackError, match="symlink"):
         pack.load_design_spec(design_dir)
