@@ -164,6 +164,97 @@ def test_simulation_is_for_nanopynq_builds_only(tmp_path: Path) -> None:
         pack.load_design_spec(design_dir)
 
 
+def _opt_into_notebook(design_dir: Path, relpath: str = "demo.ipynb", content: bytes | None = None) -> None:
+    cfg_path = design_dir / "design.yaml"
+    cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    cfg["platforms"][0]["notebook"] = relpath
+    cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    if content is not None:
+        nb_path = design_dir / relpath
+        nb_path.parent.mkdir(parents=True, exist_ok=True)
+        nb_path.write_bytes(content)
+
+
+def test_pack_ships_the_notebook_of_a_platform_that_opts_in(tmp_path: Path) -> None:
+    design_dir = _make_fake_nanopynq_design(tmp_path)
+    nb = b'{"nbformat": 4, "nbformat_minor": 5, "metadata": {}, "cells": []}'
+    _opt_into_notebook(design_dir, "notebooks/demo.ipynb", nb)
+
+    # With fabricgate's own checks: fabricgate>=0.12.0 takes the notebook as one of the platform's files.
+    out = pack.pack_design(design_dir, output_root=tmp_path / "out", no_build=True)
+
+    plat = out / "tangnano9k" / "nanopynq"
+    assert (plat / "demo.ipynb").read_bytes() == nb
+    manifest = yaml.safe_load((plat / "manifest.yaml").read_text(encoding="utf-8"))
+    assert manifest["notebook"] == {"file": "demo.ipynb", "sha256": hashlib.sha256(nb).hexdigest()}
+    assert "notebook" not in manifest["artifacts"]
+    other = yaml.safe_load((out / "tangnano20k" / "nanopynq" / "manifest.yaml").read_text(encoding="utf-8"))
+    assert "notebook" not in other
+    assert not list((out / "tangnano20k" / "nanopynq").glob("*.ipynb"))
+
+
+def test_verify_with_fabricgate_catches_dropped_notebook(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    design_dir = _make_fake_nanopynq_design(tmp_path)
+    nb = b'{"nbformat": 4, "nbformat_minor": 5, "metadata": {}, "cells": []}'
+    _opt_into_notebook(design_dir, "demo.ipynb", nb)
+    out = pack.pack_design(design_dir, output_root=tmp_path / "out", no_build=True, verify_fabricgate=False)
+
+    # Simulate an older fabricgate that ignores `notebook` and omits it from collected artifacts.
+    from fabricgate.client import publisher
+
+    real_collect = publisher.collect_artifacts
+
+    def _collect_without_notebook(*args: object, **kwargs: object) -> dict[str, bytes]:
+        files = real_collect(*args, **kwargs)  # type: ignore[arg-type]
+        return {k: v for k, v in files.items() if not k.endswith(":artifact:demo.ipynb")}
+
+    monkeypatch.setattr(publisher, "collect_artifacts", _collect_without_notebook)
+    with pytest.raises(pack.PackError, match=r"leaves out the notebook demo\.ipynb"):
+        pack.verify_with_fabricgate(out)
+
+
+def test_pack_refuses_invalid_notebook_specs(tmp_path: Path) -> None:
+    design_dir = _make_fake_nanopynq_design(tmp_path)
+    _opt_into_notebook(design_dir, "demo.py", b"print(1)")
+    with pytest.raises(pack.PackError, match="notebook filename must match"):
+        pack.load_design_spec(design_dir)
+
+    _opt_into_notebook(design_dir, ".ipynb", b"{}")
+    with pytest.raises(pack.PackError, match="notebook filename must match"):
+        pack.load_design_spec(design_dir)
+
+    _opt_into_notebook(design_dir, "missing.ipynb", None)
+    with pytest.raises(pack.PackError, match="file not found inside design"):
+        pack.load_design_spec(design_dir)
+
+    outside = tmp_path / "outside.ipynb"
+    outside.write_bytes(b"{}")
+    _opt_into_notebook(design_dir, "../outside.ipynb", None)
+    with pytest.raises(pack.PackError, match="file not found inside design"):
+        pack.load_design_spec(design_dir)
+
+    link = design_dir / "link.ipynb"
+    link.symlink_to(outside)
+    _opt_into_notebook(design_dir, "link.ipynb", None)
+    with pytest.raises(pack.PackError, match="must not be a symlink"):
+        pack.load_design_spec(design_dir)
+
+    ext_dir = tmp_path / "ext"
+    ext_dir.mkdir()
+    (ext_dir / "escape.ipynb").write_bytes(b"{}")
+    (design_dir / "ext_link").symlink_to(ext_dir)
+    _opt_into_notebook(design_dir, "ext_link/escape.ipynb", None)
+    with pytest.raises(pack.PackError, match="file not found inside design"):
+        pack.load_design_spec(design_dir)
+
+    cfg_path = design_dir / "design.yaml"
+    cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    cfg["platforms"][0] |= {"build": "manual", "notebook": "demo.ipynb"}
+    cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    with pytest.raises(pack.PackError, match="notebook requires build 'nanopynq'"):
+        pack.load_design_spec(design_dir)
+
+
 def test_pack_rejects_mismatched_design_id_by_default(tmp_path: Path) -> None:
     design_dir = _make_fake_nanopynq_design(tmp_path, design_id_9k="0x11111111", design_id_20k="0x22222222")
     with pytest.raises(pack.PackError, match="mismatched design_id"):
@@ -238,3 +329,68 @@ def test_all_repo_designs_have_valid_specs_and_readmes() -> None:
         # Board-agnostic naming: design slug should not contain board names.
         for board_word in ("tangnano", "tangmega", "pynq-z", "zcu", "ebaz", "te0802", "shrike"):
             assert board_word not in d.name
+        # Every opted-in declarative UI must parse cleanly with fabricgate>=0.13.0.
+        from fabricgate.models.declarative_ui import parse_declarative_ui_bytes
+
+        for plat in spec.platforms:
+            if plat.ui is not None:
+                parse_declarative_ui_bytes(plat.ui.read_bytes())
+
+
+def test_pack_nanopynq_platform_ui_validation_and_copy(tmp_path: Path) -> None:
+    design_dir = tmp_path / "demo"
+    plat_src = design_dir / "platforms" / "tangnano9k-nanopynq"
+    (plat_src / "dist").mkdir(parents=True)
+    ui_bytes = (
+        b'{"format":"fabricgate-ui/v1","panels":[{"id":"p","title":"P",'
+        b'"widgets":[{"id":"w","type":"toggle","label":"Run","target":"ip.ctrl"}]}]}'
+    )
+    (design_dir / "demo.fgui.json").write_bytes(ui_bytes)
+    (design_dir / "README.md").write_text("# Demo\n", encoding="utf-8")
+    cfg: dict[str, object] = {
+        "name": "fabricgate/demo",
+        "version": "1.0.0",
+        "summary": "Demo",
+        "license": "MIT",
+        "platforms": [
+            {
+                "id": "tangnano9k/nanopynq",
+                "source": "platforms/tangnano9k-nanopynq",
+                "build": "nanopynq",
+                "ui": "demo.fgui.json",
+            }
+        ],
+    }
+    plat_cfg: dict[str, object] = cfg["platforms"][0]  # type: ignore[index]
+    (design_dir / "design.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    spec = pack.load_design_spec(design_dir)
+    assert spec.platforms[0].ui == (design_dir / "demo.fgui.json").resolve()
+
+    # Copy helper emits exact sha256 and copies file
+    out_plat = tmp_path / "out_plat"
+    out_plat.mkdir()
+    entry = pack._copy_ui(spec.platforms[0], out_plat)
+    assert entry == {"file": "demo.fgui.json", "sha256": hashlib.sha256(ui_bytes).hexdigest()}
+    assert (out_plat / "demo.fgui.json").read_bytes() == ui_bytes
+
+    # Uppercase suffix rejected
+    plat_cfg["ui"] = "demo.FGUI.JSON"
+    (design_dir / "demo.FGUI.JSON").write_bytes(ui_bytes)
+    (design_dir / "design.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    with pytest.raises(pack.PackError, match="ui filename must match"):
+        pack.load_design_spec(design_dir)
+
+    # Oversized file rejected
+    plat_cfg["ui"] = "big.fgui.json"
+    (design_dir / "big.fgui.json").write_bytes(b" " * (pack.UI_MAX_BYTES + 1))
+    (design_dir / "design.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    with pytest.raises(pack.PackError, match="exceeds"):
+        pack.load_design_spec(design_dir)
+
+    # Symlink rejected
+    link = design_dir / "link.fgui.json"
+    link.symlink_to(design_dir / "demo.fgui.json")
+    plat_cfg["ui"] = "link.fgui.json"
+    (design_dir / "design.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    with pytest.raises(pack.PackError, match="symlink"):
+        pack.load_design_spec(design_dir)

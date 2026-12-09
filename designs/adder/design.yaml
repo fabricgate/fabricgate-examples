@@ -1,5 +1,5 @@
 name: fabricgate/adder
-version: "1.0.0"
+version: "1.2.0"
 summary: "32-bit hardware adder with carry output for nanopynq"
 license: MIT
 author: FabricGate Project
@@ -12,8 +12,14 @@ platforms:
   - id: tangnano9k/nanopynq
     source: platforms/tangnano9k-nanopynq
     build: nanopynq
+    simulation: true
+    notebook: adder.ipynb
+    ui: adder.fgui.json
     device_family: gw1n-9c
   - id: tangnano20k/nanopynq
     source: platforms/tangnano20k-nanopynq
     build: nanopynq
+    simulation: true
+    notebook: adder.ipynb
+    ui: adder.fgui.json
     device_family: gw2a-18c
