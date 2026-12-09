@@ -87,8 +87,11 @@ jobs:
           verilator --version
           em++ --version | head -1
           uv run python scripts/pack.py --all --skip-manual
-          # A design that opts in must come out with its simulation. The sha256 is printed to compare builds
-          # made on different machines; it fails when a file is missing.
+          # A design that opts in must come out with its simulation, for both boards. test -s fails on a missing
+          # or empty file (sha256sum passes an empty one). The sha256 is printed to compare builds made on
+          # different machines.
+          test -s dist/chaser/tangnano9k/nanopynq/chaser.wasm
+          test -s dist/chaser/tangnano20k/nanopynq/chaser.wasm
           sha256sum dist/chaser/tangnano9k/nanopynq/chaser.wasm dist/chaser/tangnano20k/nanopynq/chaser.wasm
 
   ci-success:
