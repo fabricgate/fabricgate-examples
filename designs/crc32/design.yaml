@@ -1,5 +1,5 @@
 name: fabricgate/crc32
-version: "1.0.0"
+version: "1.1.0"
 summary: "Hardware CRC-32 calculator matching zlib.crc32 for nanopynq"
 license: MIT
 author: FabricGate Project
@@ -12,8 +12,10 @@ platforms:
   - id: tangnano9k/nanopynq
     source: platforms/tangnano9k-nanopynq
     build: nanopynq
+    simulation: true
     device_family: gw1n-9c
   - id: tangnano20k/nanopynq
     source: platforms/tangnano20k-nanopynq
     build: nanopynq
+    simulation: true
     device_family: gw2a-18c

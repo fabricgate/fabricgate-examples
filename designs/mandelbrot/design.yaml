@@ -1,5 +1,5 @@
 name: fabricgate/mandelbrot
-version: "1.0.0"
+version: "1.1.0"
 summary: "Fixed-point Mandelbrot escape-time accelerator (Q4.28, DSP multipliers) for nanopynq"
 license: MIT
 author: FabricGate Project
@@ -13,8 +13,10 @@ platforms:
   - id: tangnano9k/nanopynq
     source: platforms/tangnano9k-nanopynq
     build: nanopynq
+    simulation: true
     device_family: gw1n-9c
   - id: tangnano20k/nanopynq
     source: platforms/tangnano20k-nanopynq
     build: nanopynq
+    simulation: true
     device_family: gw2a-18c
