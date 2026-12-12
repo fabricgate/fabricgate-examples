@@ -66,7 +66,7 @@ From local Python with `pip install "nanopynq[fabricgate]"`:
 ```python
 from nanopynq import Overlay
 
-ol = Overlay("fabricgate://fabricgate/button-counter:1.0.0", board="tangnano9k")  # or board="tangnano20k"
+ol = Overlay("fabricgate://fabricgate/button-counter:1.1.0", board="tangnano9k")  # or board="tangnano20k"
 ```
 
 ## License
