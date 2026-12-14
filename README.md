@@ -10,18 +10,18 @@ This catalog is separate from the designs bundled in [nanopynq](https://github.c
 
 ## Catalog
 
-| Design | Summary | Platforms | Build |
-| --- | --- | --- | --- |
-| [`fabricgate/adder`](designs/adder/) | 32-bit hardware adder with carry output | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
-| [`fabricgate/button-counter`](designs/button-counter/) | Debounced press counter for two buttons | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
-| [`fabricgate/chaser`](designs/chaser/) | Autonomous 6-LED chaser with speed and direction control | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
-| [`fabricgate/crc32`](designs/crc32/) | Hardware CRC-32 calculator matching `zlib.crc32` | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
-| [`fabricgate/freq-meter`](designs/freq-meter/) | Two-channel frequency counter (internal PWM and an external pin) with a PWM test signal | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
-| [`fabricgate/hdmi-pattern`](designs/hdmi-pattern/) | DVI/HDMI 640x480@60 test pattern (colour bars or a solid colour) with a frame counter | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
-| [`fabricgate/mandelbrot`](designs/mandelbrot/) | Fixed-point (Q4.28) Mandelbrot escape-time iterator on DSP multipliers | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
-| [`fabricgate/pwm`](designs/pwm/) | PWM LED brightness controller and period timer | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
-| [`fabricgate/reaction-timer`](designs/reaction-timer/) | Reaction speed meter: random wait, LED cue, clock-cycle timing of button S1 | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | `nanopynq build` |
-| [`fabricgate/rgb-led`](designs/rgb-led/) | On-board WS2812 RGB LED controller: solid, rainbow and breathing modes with global brightness | `tangnano20k/nanopynq` | `nanopynq build` |
+| Design | Summary | Platforms | Registry | Build |
+| --- | --- | --- | --- | --- |
+| [`fabricgate/adder`](designs/adder/) | 32-bit hardware adder with carry output | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | Published | `nanopynq build` |
+| [`fabricgate/button-counter`](designs/button-counter/) | Debounced press counter for two buttons | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | Published | `nanopynq build` |
+| [`fabricgate/chaser`](designs/chaser/) | Autonomous 6-LED chaser with speed and direction control | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | Published | `nanopynq build` |
+| [`fabricgate/crc32`](designs/crc32/) | Hardware CRC-32 calculator matching `zlib.crc32` | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | Published | `nanopynq build` |
+| [`fabricgate/freq-meter`](designs/freq-meter/) | Two-channel frequency counter (internal PWM and an external pin) with a PWM test signal | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | In repo (not yet published) | `nanopynq build` |
+| [`fabricgate/hdmi-pattern`](designs/hdmi-pattern/) | DVI/HDMI 640x480@60 test pattern (colour bars or a solid colour) with a frame counter | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | In repo (not yet published) | `nanopynq build` |
+| [`fabricgate/mandelbrot`](designs/mandelbrot/) | Fixed-point (Q4.28) Mandelbrot escape-time iterator on DSP multipliers | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | In repo (not yet published) | `nanopynq build` |
+| [`fabricgate/pwm`](designs/pwm/) | PWM LED brightness controller and period timer | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | Published | `nanopynq build` |
+| [`fabricgate/reaction-timer`](designs/reaction-timer/) | Reaction speed meter: random wait, LED cue, clock-cycle timing of button S1 | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | In repo (not yet published) | `nanopynq build` |
+| [`fabricgate/rgb-led`](designs/rgb-led/) | On-board WS2812 RGB LED controller: solid, rainbow and breathing modes with global brightness | `tangnano20k/nanopynq` | In repo (not yet published) | `nanopynq build` |
 
 ## Using a design
 
@@ -29,7 +29,7 @@ Pull a design for your board with the FabricGate CLI:
 
 ```sh
 pip install fabricgate
-fabricgate pull fabricgate/pwm:1.0.0 --platform tangnano9k/nanopynq
+fabricgate pull fabricgate/pwm:1.1.0 --platform tangnano9k/nanopynq
 ```
 
 Or open it directly from Python with [nanopynq](https://github.com/fabricgate/nanopynq):
@@ -37,7 +37,7 @@ Or open it directly from Python with [nanopynq](https://github.com/fabricgate/na
 ```python
 from nanopynq import Overlay
 
-ol = Overlay("fabricgate://fabricgate/pwm:1.0.0", board="tangnano9k")
+ol = Overlay("fabricgate://fabricgate/pwm:1.1.0", board="tangnano9k")
 ol.pwm.write(0x4, 27000)
 ol.pwm.write(0x8, 2700)
 ol.pwm.write(0x0, 1)
