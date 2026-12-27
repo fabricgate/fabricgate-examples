@@ -1,0 +1,89 @@
+{
+  "format": "fabricgate-ui/v1",
+  "title": "Reaction Timer",
+  "description": "Start a round, wait for the LEDs to light, and press S1 as fast as you can.",
+  "layout": "grid",
+  "panels": [
+    {
+      "id": "controls",
+      "title": "Round Control",
+      "widgets": [
+        {
+          "type": "button",
+          "id": "start",
+          "label": "Start round",
+          "description": "The LEDs go dark for a random 1 to 3.5 seconds. Press S1 as soon as they light; pressing earlier is a foul. On current Tang Nano 9K boards, use the button printed S2.",
+          "target": "timer.ctrl",
+          "action": "write",
+          "value": 1
+        },
+        {
+          "type": "button",
+          "id": "clear_best",
+          "label": "Clear best",
+          "description": "Resets the best time for the next player.",
+          "target": "timer.ctrl",
+          "action": "write",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "results",
+      "title": "Status and Times",
+      "widgets": [
+        {
+          "type": "numeric_display",
+          "id": "status",
+          "label": "Round status",
+          "description": "0=idle, 1=waiting, 2=go, 3=done, 4=foul",
+          "target": "timer.status",
+          "format": "dec",
+          "poll_ms": 200
+        },
+        {
+          "type": "numeric_display",
+          "id": "last_ms",
+          "label": "Last reaction time",
+          "description": "Time of the last completed round. A foul does not change it.",
+          "target": "timer.cycles",
+          "format": "fixed",
+          "digits": 2,
+          "scale": 0.000037037037037037035,
+          "unit": "ms",
+          "poll_ms": 250
+        },
+        {
+          "type": "numeric_display",
+          "id": "last_cycles",
+          "label": "Last reaction (27 MHz clock)",
+          "target": "timer.cycles",
+          "format": "dec",
+          "unit": "cycles",
+          "poll_ms": 250
+        },
+        {
+          "type": "numeric_display",
+          "id": "best_ms",
+          "label": "Best reaction time",
+          "description": "0 means no completed round yet.",
+          "target": "timer.best",
+          "format": "fixed",
+          "digits": 2,
+          "scale": 0.000037037037037037035,
+          "unit": "ms",
+          "poll_ms": 250
+        },
+        {
+          "type": "numeric_display",
+          "id": "best_cycles",
+          "label": "Best reaction (27 MHz clock)",
+          "target": "timer.best",
+          "format": "dec",
+          "unit": "cycles",
+          "poll_ms": 250
+        }
+      ]
+    }
+  ]
+}

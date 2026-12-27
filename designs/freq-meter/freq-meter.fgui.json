@@ -1,0 +1,108 @@
+{
+  "format": "fabricgate-ui/v1",
+  "title": "Two-Channel Frequency Meter",
+  "description": "Measure the internal PWM test signal and an external pin with a 100 ms gate.",
+  "layout": "grid",
+  "panels": [
+    {
+      "id": "readings",
+      "title": "Frequency Readings",
+      "widgets": [
+        {
+          "type": "numeric_display",
+          "id": "ch0_hz",
+          "label": "Channel 0 (internal PWM)",
+          "description": "In steps of 10 Hz. Keeps the last value when the signal stops.",
+          "target": "meter.count0",
+          "format": "dec",
+          "scale": 10,
+          "unit": "Hz",
+          "poll_ms": 250
+        },
+        {
+          "type": "numeric_display",
+          "id": "ch1_hz",
+          "label": "Channel 1 (external pin)",
+          "description": "In steps of 10 Hz. The ext pin is a 3.3 V input. Keeps the last value when the signal stops.",
+          "target": "meter.count1",
+          "format": "dec",
+          "scale": 10,
+          "unit": "Hz",
+          "poll_ms": 250
+        },
+        {
+          "type": "numeric_display",
+          "id": "meter_status",
+          "label": "Meter status",
+          "description": "Bit 0=lock (always 1), bit 8=channel 0 ready, bit 9=channel 1 ready.",
+          "target": "meter.status",
+          "format": "hex",
+          "poll_ms": 500
+        }
+      ]
+    },
+    {
+      "id": "generator",
+      "title": "PWM Test Signal",
+      "widgets": [
+        {
+          "type": "toggle",
+          "id": "run",
+          "label": "Enable PWM",
+          "description": "Runs the test signal on channel 0 and LED 5. Set period and duty as well.",
+          "target": "pwm.ctrl"
+        },
+        {
+          "type": "select",
+          "id": "period_preset",
+          "label": "Frequency preset (27 MHz clock)",
+          "description": "Sets the period only. Pick the matching duty preset too.",
+          "target": "pwm.period",
+          "options": [
+            { "label": "100 Hz (270,000 cycles)", "value": 270000 },
+            { "label": "1 kHz (27,000 cycles)", "value": 27000 },
+            { "label": "10 kHz (2,700 cycles)", "value": 2700 },
+            { "label": "100 kHz (270 cycles)", "value": 270 },
+            { "label": "1 MHz (27 cycles)", "value": 27 }
+          ]
+        },
+        {
+          "type": "number_input",
+          "id": "period_input",
+          "label": "Period (exact cycles)",
+          "description": "Frequency = 27,000,000 / period Hz.",
+          "target": "pwm.period",
+          "min": 2,
+          "max": 4294967295,
+          "radix": "dec",
+          "unit": "cycles"
+        },
+        {
+          "type": "select",
+          "id": "duty_preset",
+          "label": "50% duty preset",
+          "description": "Pick the entry that matches the frequency.",
+          "target": "pwm.duty",
+          "options": [
+            { "label": "50% at 100 Hz (135,000 cycles)", "value": 135000 },
+            { "label": "50% at 1 kHz (13,500 cycles)", "value": 13500 },
+            { "label": "50% at 10 kHz (1,350 cycles)", "value": 1350 },
+            { "label": "50% at 100 kHz (135 cycles)", "value": 135 },
+            { "label": "About 50% at 1 MHz (13 cycles)", "value": 13 }
+          ]
+        },
+        {
+          "type": "number_input",
+          "id": "duty_input",
+          "label": "Duty (exact cycles)",
+          "description": "High time per period. The output toggles only when 0 < duty < period.",
+          "target": "pwm.duty",
+          "min": 0,
+          "max": 4294967295,
+          "radix": "dec",
+          "unit": "cycles"
+        }
+      ]
+    }
+  ]
+}
