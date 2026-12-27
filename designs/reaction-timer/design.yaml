@@ -13,8 +13,12 @@ platforms:
   - id: tangnano9k/nanopynq
     source: platforms/tangnano9k-nanopynq
     build: nanopynq
+    simulation: true
+    ui: reaction-timer.fgui.json
     device_family: gw1n-9c
   - id: tangnano20k/nanopynq
     source: platforms/tangnano20k-nanopynq
     build: nanopynq
+    simulation: true
+    ui: reaction-timer.fgui.json
     device_family: gw2a-18c

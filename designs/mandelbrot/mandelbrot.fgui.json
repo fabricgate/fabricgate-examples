@@ -1,0 +1,108 @@
+{
+  "format": "fabricgate-ui/v1",
+  "title": "Mandelbrot Escape-Time Accelerator",
+  "description": "Set the iteration limit and the real part of c, then write the imaginary part to start the calculation and read the escape count.",
+  "layout": "grid",
+  "panels": [
+    {
+      "id": "parameters",
+      "title": "Point c and Iteration Limit",
+      "widgets": [
+        {
+          "type": "slider",
+          "id": "max_iter_slider",
+          "label": "Iteration limit (1 to 500)",
+          "description": "Set before writing the imaginary part.",
+          "target": "mandelbrot.max_iter",
+          "min": 1,
+          "max": 500,
+          "step": 1
+        },
+        {
+          "type": "number_input",
+          "id": "max_iter_input",
+          "label": "Iteration limit (exact)",
+          "target": "mandelbrot.max_iter",
+          "min": 1,
+          "max": 65535,
+          "radix": "dec"
+        },
+        {
+          "type": "select",
+          "id": "cx_preset",
+          "label": "Real part of c (preset)",
+          "description": "Set before writing the imaginary part.",
+          "target": "mandelbrot.cx",
+          "options": [
+            { "label": "-1.5", "value": 3892314112 },
+            { "label": "-1.0", "value": 4026531840 },
+            { "label": "-0.75", "value": 4093640704 },
+            { "label": "-0.5", "value": 4160749568 },
+            { "label": "0.0", "value": 0 },
+            { "label": "0.25", "value": 67108864 },
+            { "label": "0.5", "value": 134217728 }
+          ]
+        },
+        {
+          "type": "number_input",
+          "id": "cx_input",
+          "label": "Real part of c (raw Q4.28)",
+          "description": "Signed Q4.28: the value times 2^28 as 32-bit two's complement. 1.0 is 0x10000000 and -0.5 is 0xF8000000.",
+          "target": "mandelbrot.cx",
+          "min": 0,
+          "max": 4294967295,
+          "radix": "hex"
+        },
+        {
+          "type": "select",
+          "id": "cy_preset",
+          "label": "Imaginary part of c (preset, starts)",
+          "description": "Writing this value starts the calculation with the current real part and iteration limit.",
+          "target": "mandelbrot.cy",
+          "options": [
+            { "label": "-0.5", "value": 4160749568 },
+            { "label": "0.0", "value": 0 },
+            { "label": "0.25", "value": 67108864 },
+            { "label": "0.5", "value": 134217728 },
+            { "label": "0.75", "value": 201326592 }
+          ]
+        },
+        {
+          "type": "number_input",
+          "id": "cy_input",
+          "label": "Imaginary part of c (raw Q4.28, starts)",
+          "description": "Signed Q4.28, same encoding as the real part. Writing this value starts the calculation.",
+          "target": "mandelbrot.cy",
+          "min": 0,
+          "max": 4294967295,
+          "radix": "hex"
+        }
+      ]
+    },
+    {
+      "id": "result",
+      "title": "Result",
+      "widgets": [
+        {
+          "type": "led",
+          "id": "busy",
+          "label": "Busy",
+          "description": "Lit while a calculation is running.",
+          "target": "mandelbrot.status",
+          "color": "amber",
+          "poll_ms": 250
+        },
+        {
+          "type": "numeric_display",
+          "id": "iterations",
+          "label": "Escape iterations",
+          "description": "Equals the iteration limit if the point did not escape. Final once Busy is off.",
+          "target": "mandelbrot.iter",
+          "format": "dec",
+          "unit": "iter",
+          "poll_ms": 250
+        }
+      ]
+    }
+  ]
+}
