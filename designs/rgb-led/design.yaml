@@ -13,4 +13,5 @@ platforms:
   - id: tangnano20k/nanopynq
     source: platforms/tangnano20k-nanopynq
     build: nanopynq
+    ui: rgb-led.fgui.json
     device_family: gw2a-18c

@@ -1,0 +1,67 @@
+{
+  "format": "fabricgate-ui/v1",
+  "title": "HDMI Test Pattern",
+  "description": "Switch the 640x480 HDMI output between colour bars and a solid colour, and monitor the frame counter.",
+  "layout": "grid",
+  "panels": [
+    {
+      "id": "controls",
+      "title": "Pattern Controls",
+      "widgets": [
+        {
+          "type": "select",
+          "id": "pattern",
+          "label": "Pattern",
+          "target": "video.ctrl",
+          "options": [
+            { "label": "Colour bars (with white border)", "value": 0 },
+            { "label": "Solid colour", "value": 1 }
+          ]
+        },
+        {
+          "type": "select",
+          "id": "color_preset",
+          "label": "Solid colour preset",
+          "description": "Shown when the pattern is set to Solid colour.",
+          "target": "video.color",
+          "options": [
+            { "label": "Blue (0x2060FF)", "value": 2121983 },
+            { "label": "Red (0xFF0000)", "value": 16711680 },
+            { "label": "Green (0x00FF00)", "value": 65280 },
+            { "label": "Pure Blue (0x0000FF)", "value": 255 },
+            { "label": "Yellow (0xFFFF00)", "value": 16776960 },
+            { "label": "Cyan (0x00FFFF)", "value": 65535 },
+            { "label": "Magenta (0xFF00FF)", "value": 16711935 },
+            { "label": "White (0xFFFFFF)", "value": 16777215 },
+            { "label": "Black (0x000000)", "value": 0 }
+          ]
+        },
+        {
+          "type": "number_input",
+          "id": "color_custom",
+          "label": "Custom solid colour (0xRRGGBB)",
+          "target": "video.color",
+          "min": 0,
+          "max": 16777215,
+          "radix": "hex"
+        }
+      ]
+    },
+    {
+      "id": "status",
+      "title": "Video Status",
+      "widgets": [
+        {
+          "type": "numeric_display",
+          "id": "frames",
+          "label": "Frames sent",
+          "description": "Counts at ~60 fps when the 25.2 MHz pixel clock is running.",
+          "target": "video.frames",
+          "format": "dec",
+          "unit": "frames",
+          "poll_ms": 500
+        }
+      ]
+    }
+  ]
+}

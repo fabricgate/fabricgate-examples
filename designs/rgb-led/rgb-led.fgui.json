@@ -1,0 +1,95 @@
+{
+  "format": "fabricgate-ui/v1",
+  "title": "RGB LED Controller",
+  "description": "Set the mode, colour, brightness, and animation speed of the on-board WS2812 RGB LED.",
+  "layout": "grid",
+  "panels": [
+    {
+      "id": "mode_colour",
+      "title": "Mode & Colour",
+      "widgets": [
+        {
+          "type": "select",
+          "id": "mode",
+          "label": "Mode",
+          "description": "Solid and Breathing use the colour below; Rainbow cycles through the hues.",
+          "target": "rgb.mode",
+          "options": [
+            { "label": "Solid", "value": 0 },
+            { "label": "Rainbow", "value": 1 },
+            { "label": "Breathing", "value": 2 }
+          ]
+        },
+        {
+          "type": "select",
+          "id": "color_preset",
+          "label": "Colour preset",
+          "target": "rgb.color",
+          "options": [
+            { "label": "Off (0x000000)", "value": 0 },
+            { "label": "Red (0xFF0000)", "value": 16711680 },
+            { "label": "Orange (0xFF6000)", "value": 16736256 },
+            { "label": "Green (0x00FF00)", "value": 65280 },
+            { "label": "Cyan (0x00FFFF)", "value": 65535 },
+            { "label": "Blue (0x0040FF)", "value": 16639 },
+            { "label": "Purple (0x8000FF)", "value": 8388863 },
+            { "label": "White (0xFFFFFF)", "value": 16777215 }
+          ]
+        },
+        {
+          "type": "number_input",
+          "id": "color_custom",
+          "label": "Custom color (0xRRGGBB)",
+          "target": "rgb.color",
+          "min": 0,
+          "max": 16777215,
+          "radix": "hex"
+        },
+        {
+          "type": "button",
+          "id": "turn_off",
+          "label": "Turn off (0x000000)",
+          "description": "Sets the colour to black. Rainbow mode ignores the colour and stays lit.",
+          "target": "rgb.color",
+          "action": "write",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "brightness_animation",
+      "title": "Brightness & Animation",
+      "widgets": [
+        {
+          "type": "slider",
+          "id": "brightness",
+          "label": "Brightness",
+          "description": "0 is off and 255 is full brightness, which is very bright to look at directly.",
+          "target": "rgb.brightness",
+          "min": 0,
+          "max": 255,
+          "step": 1
+        },
+        {
+          "type": "slider",
+          "id": "speed_slider",
+          "label": "Animation speed",
+          "description": "One cycle takes 65.536 s / speed; 0 holds the animation (e.g. 16 is about 4 s, 33 is about 2 s).",
+          "target": "rgb.speed",
+          "min": 0,
+          "max": 256,
+          "step": 1
+        },
+        {
+          "type": "number_input",
+          "id": "speed_exact",
+          "label": "Speed (exact)",
+          "target": "rgb.speed",
+          "min": 0,
+          "max": 32768,
+          "radix": "dec"
+        }
+      ]
+    }
+  ]
+}
