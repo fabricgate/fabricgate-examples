@@ -1,0 +1,55 @@
+{
+  "format": "fabricgate-ui/v1",
+  "title": "Button Counter",
+  "description": "Count debounced presses of the two on-board buttons and watch their raw state. Current Tang Nano 9K boards print the S1 and S2 labels the other way round.",
+  "layout": "grid",
+  "panels": [
+    {
+      "id": "counts",
+      "title": "Debounced Press Counts",
+      "widgets": [
+        {
+          "type": "numeric_display",
+          "id": "count0",
+          "label": "Button S1 presses",
+          "target": "counter.count0",
+          "format": "dec",
+          "unit": "presses",
+          "poll_ms": 250
+        },
+        {
+          "type": "numeric_display",
+          "id": "count1",
+          "label": "Button S2 presses",
+          "target": "counter.count1",
+          "format": "dec",
+          "unit": "presses",
+          "poll_ms": 250
+        }
+      ]
+    },
+    {
+      "id": "live",
+      "title": "Live Input State",
+      "widgets": [
+        {
+          "type": "numeric_display",
+          "id": "buttons_raw",
+          "label": "Raw button bitmask",
+          "description": "Bit 0 = S1, bit 1 = S2 (1 while pressed, not debounced).",
+          "target": "buttons.data",
+          "format": "hex",
+          "poll_ms": 200
+        },
+        {
+          "type": "led",
+          "id": "any_pressed",
+          "label": "Any button pressed",
+          "target": "buttons.data",
+          "color": "green",
+          "poll_ms": 200
+        }
+      ]
+    }
+  ]
+}
