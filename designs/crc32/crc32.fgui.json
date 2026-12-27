@@ -1,0 +1,65 @@
+{
+  "format": "fabricgate-ui/v1",
+  "title": "CRC-32 Calculator",
+  "description": "Feed bytes one at a time and read the hardware CRC-32, which matches zlib.crc32.",
+  "layout": "grid",
+  "panels": [
+    {
+      "id": "input",
+      "title": "Input",
+      "widgets": [
+        {
+          "type": "number_input",
+          "id": "data_byte",
+          "label": "Feed byte (0-255 / 0x00-0xFF)",
+          "description": "Each write feeds one byte into the CRC-32 engine.",
+          "target": "crc.data",
+          "min": 0,
+          "max": 255,
+          "radix": "any"
+        },
+        {
+          "type": "button",
+          "id": "feed_a",
+          "label": "Feed 'a' (0x61)",
+          "description": "After a reset, one press gives 0xE8B7BE43, the same as zlib.crc32(b\"a\").",
+          "target": "crc.data",
+          "action": "write",
+          "value": 97
+        },
+        {
+          "type": "button",
+          "id": "reset",
+          "label": "Reset CRC (init)",
+          "description": "Resets CRC-32 and byte length to 0",
+          "target": "crc.init",
+          "action": "write",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "result",
+      "title": "Result",
+      "widgets": [
+        {
+          "type": "numeric_display",
+          "id": "crc_hex",
+          "label": "CRC-32 (hex)",
+          "target": "crc.crc",
+          "format": "hex",
+          "poll_ms": 250
+        },
+        {
+          "type": "numeric_display",
+          "id": "length",
+          "label": "Bytes fed",
+          "target": "crc.length",
+          "format": "dec",
+          "unit": "bytes",
+          "poll_ms": 250
+        }
+      ]
+    }
+  ]
+}
