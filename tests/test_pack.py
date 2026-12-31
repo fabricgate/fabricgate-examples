@@ -317,6 +317,43 @@ def test_pack_manual_platform_updates_design_ref_and_checks_sha(tmp_path: Path) 
     assert manifest["artifacts"]["bitstream"]["sha256"] == hashlib.sha256(bit_bytes).hexdigest()
 
 
+def test_pack_repo_blink_from_its_manifest_template(tmp_path: Path) -> None:
+    from fabricgate.models.platform_manifest import ProgrammerManifest, parse_platform_manifest
+
+    template = pack.DESIGNS_DIR / "blink" / "platforms" / "shrike-lite-programmer" / "manifest.yaml"
+    art_dir = tmp_path / "artifacts"
+    art_dir.mkdir()
+    (art_dir / "manifest.yaml").write_bytes(template.read_bytes())
+    bit_bytes = b"dummy ForgeFPGA bitstream"
+    (art_dir / "blink.bin").write_bytes(bit_bytes)
+    out_root = tmp_path / "dist"
+
+    # Through the CLI, with fabricgate's own publisher checks.
+    argv = ["blink", "--artifact-dir", f"shrike-lite/programmer={art_dir}", "--output-root", str(out_root)]
+    assert pack.main(argv) == 0
+
+    out = out_root / "blink"
+    plat = out / "shrike-lite" / "programmer"
+    assert (plat / "blink.bin").read_bytes() == bit_bytes
+    manifest_bytes = (plat / "manifest.yaml").read_bytes()
+    index = yaml.safe_load((out / "fabricgate-index.yaml").read_text(encoding="utf-8"))
+    assert index["name"] == "fabricgate/blink"
+    assert index["platforms"] == [
+        {"platform": "shrike-lite/programmer", "digest": f"sha256:{hashlib.sha256(manifest_bytes).hexdigest()}"}
+    ]
+
+    manifest = parse_platform_manifest(manifest_bytes.decode("utf-8"))
+    assert isinstance(manifest, ProgrammerManifest)
+    assert manifest.design_ref == "fabricgate/blink:1.0.0"
+    assert manifest.device_family == "slg47910"
+    assert manifest.artifacts.bitstream.file == "blink.bin"
+    assert manifest.artifacts.bitstream.sha256 == hashlib.sha256(bit_bytes).hexdigest()
+    # The models ignore unknown fields, so look for them here.
+    raw = yaml.safe_load(manifest_bytes)
+    assert set(raw) <= {f.alias or name for name, f in ProgrammerManifest.model_fields.items()}
+    assert set(raw["artifacts"]) == {"bitstream"}
+
+
 def test_all_repo_designs_have_valid_specs_and_readmes() -> None:
     designs = pack.discover_designs()
     assert len(designs) >= 5

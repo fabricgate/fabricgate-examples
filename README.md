@@ -13,6 +13,7 @@ This catalog is separate from the designs bundled in [nanopynq](https://github.c
 | Design | Summary | Platforms | Registry | Build |
 | --- | --- | --- | --- | --- |
 | [`fabricgate/adder`](designs/adder/) | 32-bit hardware adder with carry output | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | Published | `nanopynq build` |
+| [`fabricgate/blink`](designs/blink/) | Minimal LED blink with no host interface | `shrike-lite/programmer` | Not yet published | manual ([BUILD.md](designs/blink/platforms/shrike-lite-programmer/BUILD.md)) |
 | [`fabricgate/button-counter`](designs/button-counter/) | Debounced press counter for two buttons | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | Published | `nanopynq build` |
 | [`fabricgate/chaser`](designs/chaser/) | Autonomous 6-LED chaser with speed and direction control | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | Published | `nanopynq build` |
 | [`fabricgate/crc32`](designs/crc32/) | Hardware CRC-32 calculator matching `zlib.crc32` | `tangnano9k/nanopynq`, `tangnano20k/nanopynq` | Published | `nanopynq build` |

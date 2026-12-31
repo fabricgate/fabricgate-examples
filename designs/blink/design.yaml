@@ -1,0 +1,18 @@
+name: fabricgate/blink
+version: "1.0.0"
+summary: "Minimal LED blink example starting with Vicharak Shrike-Lite (Renesas ForgeFPGA)"
+license: MIT
+author: FabricGate Project
+repository: https://github.com/fabricgate/fabricgate-examples/tree/main/designs/blink
+tags:
+  - blink
+  - led
+  - forgefpga
+  - shrike-lite
+  - beginner
+platforms:
+  - id: shrike-lite/programmer
+    source: platforms/shrike-lite-programmer
+    build: manual
+    device_family: slg47910
+    design_portability: board-specific

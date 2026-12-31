@@ -1,0 +1,15 @@
+# Template: copy it next to a built blink.bin and pass that directory to scripts/pack.py --artifact-dir (BUILD.md).
+# pack.py replaces the placeholder sha256 with the real one and sets design_ref from design.yaml.
+schema: fabricgate-platform/v1
+runtime: programmer
+board: shrike-lite
+device_family: slg47910
+design_ref: fabricgate/blink:1.0.0
+artifacts:
+  bitstream:
+    file: blink.bin
+    sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+design_portability: board-specific
+tool_requirements:
+  - tool: go-configure-software-hub
+    note: Renesas Go Configure Software Hub with ForgeFPGA Workshop. Needed only to rebuild the bitstream.
